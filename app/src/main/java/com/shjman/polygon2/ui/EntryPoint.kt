@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -76,6 +77,7 @@ fun EntryPoint(entryIntent: Intent) {
             Column {
                 if (BuildConfig.DEBUG) DebugBanner()
                 Scaffold(
+                    snackbarHost = { SnackbarHost(appState.snackbarHostState) },
                     bottomBar = {
                         // под клавиатурой меню не нужно, иначе при adjustResize оно всплывает над ней
                         if (!isKeyboardVisible) {

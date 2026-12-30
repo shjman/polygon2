@@ -1,88 +1,73 @@
 package com.shjman.polygon2.ui.spent
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.outlined.Face
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.shjman.polygon2.data.Category
 import com.shjman.polygon2.ui.rememberIsKeyboardVisible
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import org.koin.androidx.compose.koinViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SpentScreen(
-    onOverviewClicked: () -> Unit,
-    categoriesState: MutableState<List<Category>?> = remember { mutableStateOf(null) },
-    isLoadingUIState: MutableState<Boolean> = remember { mutableStateOf(false) },
-    selectedCategory: MutableState<Category?> = remember { mutableStateOf(null) },
-    isDropdownMenuExpanded: MutableState<Boolean> = remember { mutableStateOf(false) },
-    focusManager: FocusManager = LocalFocusManager.current,
-) {
-    val scope: CoroutineScope = rememberCoroutineScope()
+fun SpentScreen(onOverviewClicked: () -> Unit) {
     val viewModel: SpentViewModel = koinViewModel()
-    val amountSpent: Int = viewModel.amountSpent.observeAsState(0).value
-    val note: String = viewModel.note.observeAsState("").value
+    val amountInput by viewModel.amountInput.collectAsState()
+    val note by viewModel.note.collectAsState()
+    val categories by viewModel.categories.collectAsState()
+    val selectedCategory by viewModel.selectedCategory.collectAsState()
+    val focusManager = LocalFocusManager.current
 
-    LaunchedEffect(Unit) {
-        viewModel.startObserveCategories()
-        viewModel.selectedCategoryFlow
-            .onEach { selectedCategory.value = it }
-            .launchIn(scope)
-        viewModel.categoriesFlow
-            .onEach { categoriesState.value = it }
-            .launchIn(scope)
-        viewModel.isLoading
-            .onEach { isLoadingUIState.value = it }
-            .launchIn(scope)
-    }
+    LaunchedEffect(Unit) { viewModel.startObserveCategories() }
+
     val isKeyboardVisible by rememberIsKeyboardVisible()
     var wasKeyboardVisible by remember { mutableStateOf(false) }
     LaunchedEffect(isKeyboardVisible) {
@@ -95,125 +80,93 @@ fun SpentScreen(
     DisposableEffect(Unit) {
         onDispose { if (wasKeyboardVisible) viewModel.dismissQuickOverview() }
     }
-    Box(modifier = Modifier.fillMaxSize()) {
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        TopAppBar(
+            title = { Text("New spending") },
+            actions = {
+                if (isKeyboardVisible && viewModel.isQuickOverviewAvailable) {
+                    TextButton(
+                        onClick = {
+                            focusManager.clearFocus()
+                            onOverviewClicked()
+                        },
+                    ) { Text("Overview") }
+                }
+            },
+        )
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            InputCategoryView(
-                categories = categoriesState.value,
-                isDropdownMenuExpanded = isDropdownMenuExpanded,
-                onDropdownMenuItemClicked = {
-                    viewModel.onSelectedCategoryChanged(it)
-                    isDropdownMenuExpanded.value = false
-                },
-                selectedCategory = selectedCategory.value,
-            )
-            InputAmountSpendView(
-                isLoadingUI = isLoadingUIState,
-                amountSpent = amountSpent,
-                onSpentValueChanged = { viewModel.onAmountSpentChanged(it.toIntOrNull() ?: 0) },
+            AmountField(
+                value = amountInput,
+                onValueChange = viewModel::onAmountChanged,
                 shouldOpenKeyboard = viewModel.shouldOpenKeyboard,
                 onKeyboardOpened = viewModel::onKeyboardOpened,
             )
-            InputNoteView(
-                isLoadingUI = isLoadingUIState,
-                note = note,
-                onNoteChanged = { viewModel.onNoteChanged(it) },
+            CategoryChips(
+                categories = categories,
+                selectedCategory = selectedCategory,
+                onCategoryClick = viewModel::onCategorySelected,
             )
-            SaveButton(
-                isLoading = isLoadingUIState,
-                onSaveAmountClicked = {
-                    viewModel.onSaveButtonClicked()
-                    focusManager.clearFocus()
-                },
+            OutlinedTextField(
+                modifier = Modifier.fillMaxWidth(),
+                value = note,
+                onValueChange = viewModel::onNoteChanged,
+                label = { Text("Note") },
+                maxLines = 4,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
         }
-        if (isKeyboardVisible && viewModel.isQuickOverviewAvailable) {
-            ExtendedFloatingActionButton(
-                onClick = {
-                    focusManager.clearFocus()
-                    onOverviewClicked()
-                },
-                shape = CircleShape,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(16.dp),
-            ) {
-                Text(text = "overview")
-            }
-        }
+        Button(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            enabled = wholeAmount(amountInput) > 0 && selectedCategory != null,
+            onClick = {
+                viewModel.onSaveButtonClicked()
+                focusManager.clearFocus()
+            },
+        ) { Text("Save") }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-fun InputCategoryView(
+private fun CategoryChips(
     categories: List<Category>?,
-    isDropdownMenuExpanded: MutableState<Boolean>,
-    onDropdownMenuItemClicked: (Category) -> Unit,
     selectedCategory: Category?,
+    onCategoryClick: (Category) -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .padding(8.dp)
-            .wrapContentSize(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        Text(
-            text = "category:",
-            modifier = Modifier.padding(4.dp),
-        )
-        when (categories) {
-            null -> {
-                Text(
-                    text = " is loading...",
-                    modifier = Modifier.padding(4.dp),
-                )
-            }
-            else -> {
-                Row(
-                    modifier = Modifier
-                        .clickable { isDropdownMenuExpanded.value = !isDropdownMenuExpanded.value },
-                ) {
-                    Text(
-                        text = selectedCategory?.name ?: "is loading...",
-                        modifier = Modifier.padding(4.dp),
-                    )
-                    Icon(
-                        imageVector = Icons.Filled.ArrowDropDown,
-                        contentDescription = Icons.Filled.ArrowDropDown.toString(),
-                    )
-                }
-                DropdownMenu(
-                    expanded = isDropdownMenuExpanded.value,
-                    onDismissRequest = { isDropdownMenuExpanded.value = false },
-                ) {
-                    categories.forEach { category ->
-                        DropdownMenuItem(
-                            onClick = { onDropdownMenuItemClicked(category) },
-                            text = {
-                                val isSelected = category == selectedCategory
-                                val style = if (isSelected) {
-                                    MaterialTheme.typography.bodyMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.secondary,
-                                    )
-                                } else {
-                                    MaterialTheme.typography.bodyMedium.copy(
-                                        fontWeight = FontWeight.Normal,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                }
-                                Text(text = category.name, style = style)
-                            },
+    if (categories == null) {
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        categories.forEach { category ->
+            val isSelected = category.id == selectedCategory?.id
+            FilterChip(
+                selected = isSelected,
+                onClick = { onCategoryClick(category) },
+                label = { Text(category.name) },
+                leadingIcon = if (isSelected) {
+                    {
+                        Icon(
+                            modifier = Modifier.size(FilterChipDefaults.IconSize),
+                            imageVector = Icons.Filled.Check,
+                            contentDescription = null,
                         )
                     }
-                }
-            }
+                } else {
+                    null
+                },
+            )
         }
     }
 }
@@ -222,10 +175,9 @@ private const val KEYBOARD_OPEN_ATTEMPTS = 10
 private const val KEYBOARD_RETRY_DELAY_MS = 200L
 
 @Composable
-fun InputAmountSpendView(
-    isLoadingUI: MutableState<Boolean>,
-    amountSpent: Int,
-    onSpentValueChanged: (String) -> Unit,
+private fun AmountField(
+    value: String,
+    onValueChange: (String) -> Unit,
     shouldOpenKeyboard: Boolean,
     onKeyboardOpened: () -> Unit,
 ) {
@@ -246,39 +198,30 @@ fun InputAmountSpendView(
         }
         onKeyboardOpened()
     }
-    TextField(
-        modifier = Modifier.focusRequester(focusRequester),
-        value = if (amountSpent == 0) "" else amountSpent.toString(),
+    val textStyle = MaterialTheme.typography.displayMedium.copy(color = MaterialTheme.colorScheme.onSurface)
+    BasicTextField(
+        modifier = Modifier
+            .fillMaxWidth()
+            .focusRequester(focusRequester),
+        value = value,
+        onValueChange = onValueChange,
         singleLine = true,
-        enabled = !isLoadingUI.value,
-        onValueChange = onSpentValueChanged,
+        textStyle = textStyle,
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        trailingIcon = { Icon(Icons.Outlined.Face, contentDescription = "trailing icon") },
-        placeholder = { Text("enter the amount spent") },
+        decorationBox = { innerTextField ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Row {
+                    Box(modifier = Modifier.width(IntrinsicSize.Min)) {
+                        if (value.isEmpty()) {
+                            Text(text = "0", style = textStyle, color = MaterialTheme.colorScheme.outline)
+                        }
+                        innerTextField()
+                    }
+                    Text(text = " zł", style = textStyle)
+                }
+                HorizontalDivider(modifier = Modifier.width(160.dp))
+            }
+        },
     )
-}
-
-@Composable
-fun InputNoteView(isLoadingUI: MutableState<Boolean>, note: String, onNoteChanged: (String) -> Unit) {
-    TextField(
-        value = note,
-        onValueChange = onNoteChanged,
-        maxLines = 4,
-        enabled = !isLoadingUI.value,
-        placeholder = { Text("write note") },
-    )
-}
-
-@Composable
-fun SaveButton(isLoading: MutableState<Boolean>, onSaveAmountClicked: () -> Unit) {
-    Button(
-        onClick = onSaveAmountClicked,
-        colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
-    ) {
-        if (isLoading.value) {
-            CircularProgressIndicator(color = Color.Green)
-        } else {
-            Text(text = "save this amount", color = Color.White)
-        }
-    }
 }

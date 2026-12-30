@@ -3,8 +3,6 @@ package com.shjman.polygon2.ui.spent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import com.google.firebase.ktx.Firebase
 import com.google.firebase.perf.ktx.performance
 import com.shjman.polygon2.BuildConfig
@@ -12,33 +10,32 @@ import com.shjman.polygon2.data.Category
 import com.shjman.polygon2.repository.LogRepository
 import com.shjman.polygon2.repository.SpentRepository
 import com.shjman.polygon2.ui.BaseViewModel
-import kotlinx.coroutines.Dispatchers
+import com.shjman.polygon2.ui.overview.formatMoney
+import com.shjman.polygon2.ui.snackbar.SnackbarManager
+import com.shjman.polygon2.ui.snackbar.SnackbarMessage
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 class SpentViewModel(private val spentRepository: SpentRepository, logRepository: LogRepository) :
     BaseViewModel(logRepository) {
 
-    private val _amountSpent: MutableLiveData<Int> = MutableLiveData<Int>(0)
-    val amountSpent: LiveData<Int> = _amountSpent
+    private val _amountInput = MutableStateFlow("")
+    val amountInput = _amountInput.asStateFlow()
 
-    private val _categoriesFlow = MutableStateFlow<List<Category>?>(null)
-    val categoriesFlow = _categoriesFlow.asStateFlow()
+    private val _categories = MutableStateFlow<List<Category>?>(null)
+    val categories = _categories.asStateFlow()
 
-    private val _isLoading: MutableStateFlow<Boolean> = MutableStateFlow(false)
-    val isLoading: StateFlow<Boolean> = _isLoading
+    private val _note = MutableStateFlow("")
+    val note = _note.asStateFlow()
 
-    private val _note: MutableLiveData<String> = MutableLiveData<String>("")
-    val note: LiveData<String> = _note
+    private val _selectedCategory = MutableStateFlow<Category?>(null)
+    val selectedCategory = _selectedCategory.asStateFlow()
 
-    private val _selectedCategoryFlow = MutableStateFlow<Category?>(null)
-    val selectedCategoryFlow: StateFlow<Category?> = _selectedCategoryFlow.asStateFlow()
+    private var categoriesJob: Job? = null
 
     /** клавиатуру открываем сами только один раз за запуск приложения */
     var shouldOpenKeyboard = true
@@ -56,58 +53,56 @@ class SpentViewModel(private val spentRepository: SpentRepository, logRepository
         isQuickOverviewAvailable = false
     }
 
-    fun onAmountSpentChanged(amountSpent: Int) {
-        _amountSpent.value = amountSpent
+    fun onAmountChanged(input: String) {
+        if (isAcceptableAmountInput(input)) _amountInput.value = input
     }
 
     fun onNoteChanged(note: String) {
         _note.value = note
     }
 
-    fun onSelectedCategoryChanged(category: Category) {
-        _selectedCategoryFlow.value = category
+    fun onCategorySelected(category: Category) {
+        _selectedCategory.value = category
     }
 
     fun onSaveButtonClicked() {
-        Timber.d("save this spent amount  == ${amountSpent.value}")
+        val amount = wholeAmount(_amountInput.value)
+        val category = _selectedCategory.value ?: return
+        if (amount == 0) return
+        val note = _note.value
+        val description = "${amount.formatMoney()} · ${category.name}"
+        Timber.d("save spending == $description")
+
+        // ответа сервера не ждём, иначе без сети экран зависает; запись сразу попадает в локальный кэш
+        _amountInput.value = ""
+        _note.value = ""
+        SnackbarManager.showMessage(SnackbarMessage.StringSnackbar("Saved: $description"))
         launchCatching {
-            _isLoading.value = true
-            withContext(Dispatchers.IO) {
-                spentRepository.saveSpending(
-                    category = selectedCategoryFlow.value ?: Category.empty(),
-                    note = _note.value ?: "",
-                    spentAmount = _amountSpent.value ?: 0,
-                )
+            try {
+                spentRepository.saveSpending(category = category, note = note, spentAmount = amount)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                throw Exception("Not saved: $description. ${e.message.orEmpty()}", e)
             }
-            _amountSpent.value = 0
-            _note.value = ""
-            _isLoading.value = false
         }
     }
 
+    // подписываемся заново при каждом показе экрана: база могла смениться (отключение от общей)
     fun startObserveCategories() {
-        launchCatching {
-            withContext(Dispatchers.IO) {
-                delay(BuildConfig.testDelayDuration)
-                var isSelectedCategorySet = false
-                spentRepository.getCategoriesFlow()
-                    .onEach { categories ->
-                        when {
-                            categories.isEmpty() -> {
-                                spentRepository.saveCategory(
-                                    Category.empty(),
-                                )
-                                return@onEach
-                            }
-                            else -> _categoriesFlow.value = categories
-                        }
-                        if (!isSelectedCategorySet) {
-                            _selectedCategoryFlow.value = spentRepository.getPopularCategory()
-                            isSelectedCategorySet = true
-                            updatePopularCategoryInStorage()
-                        }
-                    }
-                    .collect()
+        categoriesJob?.cancel()
+        categoriesJob = launchCatching {
+            delay(BuildConfig.testDelayDuration)
+            spentRepository.getCategoriesFlow().collect { categories ->
+                if (categories.isEmpty()) {
+                    spentRepository.saveCategory(Category.empty())
+                    return@collect
+                }
+                _categories.value = categories
+                if (categories.none { it.id == _selectedCategory.value?.id }) {
+                    _selectedCategory.value = spentRepository.getPopularCategory()
+                    updatePopularCategoryInStorage()
+                }
             }
         }
     }
