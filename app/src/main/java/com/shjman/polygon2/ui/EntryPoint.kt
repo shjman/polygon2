@@ -44,11 +44,9 @@ import com.shjman.polygon2.BuildConfig
 import com.shjman.polygon2.data.LOCALE_DATE_TIME_FORMATTER
 import com.shjman.polygon2.data.convertDateStringToLocalDateTime
 import com.shjman.polygon2.ui.categories.CategoriesScreen
-import com.shjman.polygon2.ui.categories.EditCategoryScreen
 import com.shjman.polygon2.ui.editspending.EditSpendingScreen
 import com.shjman.polygon2.ui.overview.OverviewScreenDestination
 import com.shjman.polygon2.ui.planned.PlannedScreen
-import com.shjman.polygon2.ui.settings.AddTrustedUserScreen
 import com.shjman.polygon2.ui.settings.SettingScreen
 import com.shjman.polygon2.ui.settings.SharingSettingsScreen
 import com.shjman.polygon2.ui.snackbar.SnackbarManager
@@ -229,23 +227,9 @@ fun NavigationGraph(appState: AppState, entryIntent: Intent) {
             )
         }
         composable(
-            route = Screens.AddTrustedUserScreen.screenRoute,
-        ) {
-            AddTrustedUserScreen(
-                popBackStack = { appState.navHostController.popBackStack() },
-            )
-        }
-        composable(
             route = Screens.Categories.screenRoute,
         ) {
             CategoriesScreen(
-                navigateToEditCategory = { appState.navHostController.navigate(Screens.EditCategory.screenRoute) },
-            )
-        }
-        composable(
-            route = Screens.EditCategory.screenRoute,
-        ) {
-            EditCategoryScreen(
                 popBackStack = { appState.navHostController.popBackStack() },
             )
         }
@@ -265,9 +249,7 @@ fun NavigationGraph(appState: AppState, entryIntent: Intent) {
             route = Screens.SharingSettings.screenRoute,
         ) {
             SharingSettingsScreen(
-                navigateToAddTrustedUser = {
-                    appState.navHostController.navigate(Screens.AddTrustedUserScreen.screenRoute)
-                },
+                popBackStack = { appState.navHostController.popBackStack() },
             )
         }
         composable(

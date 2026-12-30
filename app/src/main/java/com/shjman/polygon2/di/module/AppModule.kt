@@ -12,11 +12,9 @@ import com.shjman.polygon2.repository.SpentRepository
 import com.shjman.polygon2.repository.SpentRepositoryImpl
 import com.shjman.polygon2.ui.EntryPointViewModel
 import com.shjman.polygon2.ui.categories.CategoriesViewModel
-import com.shjman.polygon2.ui.categories.EditCategoryViewModel
 import com.shjman.polygon2.ui.editspending.EditSpendingViewModel
 import com.shjman.polygon2.ui.overview.OverviewViewModel
 import com.shjman.polygon2.ui.planned.PlannedViewModel
-import com.shjman.polygon2.ui.settings.AddTrustedUserViewModel
 import com.shjman.polygon2.ui.settings.SettingViewModel
 import com.shjman.polygon2.ui.settings.SharingSettingViewModel
 import com.shjman.polygon2.ui.spent.SpentViewModel
@@ -38,9 +36,7 @@ val appModule = module {
         )
     }
 
-    viewModel { AddTrustedUserViewModel(get(), get()) }
     viewModel { CategoriesViewModel(get(), get()) }
-    viewModel { EditCategoryViewModel(get(), get()) }
     viewModel { EditSpendingViewModel(get(), get()) }
     viewModel { EntryPointViewModel(get(), get()) }
     viewModel { PlannedViewModel(get()) }

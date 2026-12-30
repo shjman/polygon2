@@ -8,9 +8,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 
 sealed class Screens(var screenRoute: String) {
-    data object AddTrustedUserScreen : Screens("AddTrustedUser")
     data object Categories : Screens("Categories")
-    data object EditCategory : Screens("EditCategory")
     data object EditSpending : Screens("EditSpending")
     data object SharingSettings : Screens("SharingSettings")
     data object Unauthorized : Screens("Unauthorized")

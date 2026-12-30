@@ -1,159 +1,139 @@
 package com.shjman.polygon2.ui.settings
 
+import android.content.Context
 import android.content.Intent
+import android.util.Patterns
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.shjman.polygon2.data.TrustedUser
+import com.shjman.polygon2.ui.BackTopBar
+import com.shjman.polygon2.ui.InitialAvatar
 import com.shjman.polygon2.ui.KEY_SHARED_DOCUMENT_PATH
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
+import com.shjman.polygon2.ui.TextInputDialog
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
-fun SharingSettingsScreen(navigateToAddTrustedUser: () -> Unit) {
+fun SharingSettingsScreen(popBackStack: () -> Unit) {
     val context = LocalContext.current
-    val sendInviteLink: (String) -> Unit = remember {
-        { documentPath ->
-            val sendIntent: Intent = Intent().apply {
-                action = Intent.ACTION_SEND
-                putExtra(Intent.EXTRA_TEXT, "https://shjman/spendings?$KEY_SHARED_DOCUMENT_PATH=$documentPath")
-                type = "text/plain"
-            }
-            context.startActivity(Intent.createChooser(sendIntent, "send invite link of your database"))
-        }
-    }
-
-    val scope: CoroutineScope = rememberCoroutineScope()
     val viewModel = koinViewModel<SharingSettingViewModel>()
     val trustedUsers by viewModel.trustedUsers.collectAsState()
-    val onSendInviteLinkButtonClicked: () -> Unit = remember { { viewModel.onSendInviteLinkButtonClicked() } }
-    val onAddTrustedUserClicked: () -> Unit = remember { { viewModel.addTrustedUserClicked() } }
 
     LaunchedEffect(Unit) {
-        viewModel.startObserveTrustedEmails()
-        viewModel.onAddTrustedUserClicked
-            .onEach { navigateToAddTrustedUser() }
-            .launchIn(scope)
-        viewModel.onSendInviteLinkButtonClicked
-            .onEach { sendInviteLink(it) }
-            .launchIn(scope)
+        viewModel.inviteDocumentPath.collect { context.sendInviteLink(it) }
     }
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(8.dp),
-    ) {
+
+    SharingSettingsScreenContent(
+        trustedUsers = trustedUsers,
+        onBackClick = popBackStack,
+        onSendInviteLinkClick = viewModel::onSendInviteLinkClicked,
+        onAddTrustedUser = viewModel::addTrustedUser,
+    )
+}
+
+private fun Context.sendInviteLink(documentPath: String) {
+    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+        putExtra(Intent.EXTRA_TEXT, "https://shjman/spendings?$KEY_SHARED_DOCUMENT_PATH=$documentPath")
+        type = "text/plain"
+    }
+    startActivity(Intent.createChooser(sendIntent, "Send invite link"))
+}
+
+// правила Firestore сравнивают email посимвольно, а Google отдаёт его строчными буквами
+private fun String.normalizedEmail() = trim().lowercase()
+
+@Composable
+private fun SharingSettingsScreenContent(
+    trustedUsers: List<TrustedUser>?,
+    onBackClick: () -> Unit,
+    onSendInviteLinkClick: () -> Unit,
+    onAddTrustedUser: (String) -> Unit,
+) {
+    var isAdding by rememberSaveable { mutableStateOf(false) }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        BackTopBar(title = "Sharing", onBackClick = onBackClick)
         Text(
-            text = "List of trusted users:",
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            text = "1. Add the person's email\n2. They sign in to the app\n3. Send them the link",
         )
-        LazyColumn(
-            modifier = Modifier.weight(1f),
+        Text(
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+            text = "People with access",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
         ) {
-            val trustedUsersList = trustedUsers
             when {
-                trustedUsersList == null -> {
-                    item {
-                        Text(
-                            modifier = Modifier
-                                .fillMaxWidth(),
-                            textAlign = TextAlign.Center,
-                            text = "is loading...", // todo disable button until loading?
-                        )
-                    }
-                }
+                trustedUsers == null -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
 
-                trustedUsersList.isEmpty() -> {
-                    item {
-                        Text(
-                            modifier = Modifier.fillMaxWidth(),
-                            textAlign = TextAlign.Center,
-                            text = "List of trusted users is empty",
-                        )
-                    }
-                }
+                trustedUsers.isEmpty() -> Text(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    text = "Nobody yet",
+                )
 
-                else -> {
-                    trustedUsersList.onEach {
-                        item(key = it.email) {
-                            TrustedUserView(
-                                trustedUser = it,
-                            )
-                        }
+                else -> LazyColumn {
+                    items(trustedUsers, key = { it.email }) {
+                        ListItem(
+                            leadingContent = { InitialAvatar(it.email) },
+                            headlineContent = { Text(it.email) },
+                        )
+                        HorizontalDivider()
                     }
                 }
             }
         }
-        SendInviteLinkButton(
-            onSendInviteLinkButtonClicked = onSendInviteLinkButtonClicked,
-        )
-        AddTrustedUserButton(
-            onAddTrustedUserClicked = onAddTrustedUserClicked,
-        )
-    }
-}
-
-@Composable
-fun SendInviteLinkButton(onSendInviteLinkButtonClicked: () -> Unit) {
-    Button(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(8.dp),
-        onClick = onSendInviteLinkButtonClicked,
-    ) {
-        Text(
-            text = "send invite link",
-        )
-    }
-}
-
-@Composable
-fun AddTrustedUserButton(onAddTrustedUserClicked: () -> Unit) {
-    Button(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(8.dp),
-        onClick = onAddTrustedUserClicked,
-    ) {
-        Text(
-            text = "add trusted user",
-        )
-    }
-}
-
-@Composable
-fun TrustedUserView(trustedUser: TrustedUser) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(4.dp),
-        elevation = CardDefaults.cardElevation(4.dp),
-    ) {
-        Row {
-            Text(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp),
-                text = trustedUser.email,
-            )
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Button(modifier = Modifier.fillMaxWidth(), onClick = onSendInviteLinkClick) {
+                Text("Send invite link")
+            }
+            OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { isAdding = true }) {
+                Text("Add person")
+            }
         }
+    }
+
+    if (isAdding) {
+        TextInputDialog(
+            title = "Add person",
+            label = "Email",
+            hint = "They will see and edit your spendings.",
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            isValid = { Patterns.EMAIL_ADDRESS.matcher(it.normalizedEmail()).matches() },
+            onConfirm = { onAddTrustedUser(it.normalizedEmail()) },
+            onDismiss = { isAdding = false },
+        )
     }
 }

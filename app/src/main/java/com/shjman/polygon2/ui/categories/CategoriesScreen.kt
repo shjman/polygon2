@@ -1,127 +1,99 @@
 package com.shjman.polygon2.ui.categories
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.key
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.shjman.polygon2.data.Category
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
+import com.shjman.polygon2.ui.BackTopBar
+import com.shjman.polygon2.ui.TextInputDialog
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
-fun CategoriesScreen(
-    categoriesState: MutableState<List<Category>?> = remember { mutableStateOf(null) },
-    navigateToEditCategory: () -> Unit,
-) {
+fun CategoriesScreen(popBackStack: () -> Unit) {
     val viewModel = koinViewModel<CategoriesViewModel>()
-    val scope: CoroutineScope = rememberCoroutineScope()
-    val onAddNewCategoryClicked: () -> Unit = { viewModel.addNewCategoryClicked() }
+    val categories by viewModel.categories.collectAsState()
 
-    LaunchedEffect(Unit) {
-        viewModel.loadCategories()
-        viewModel.categories
-            .onEach { categoriesState.value = it }
-            .launchIn(scope)
-        viewModel.onAddNewCategoryClicked
-            .onEach { navigateToEditCategory() }
-            .launchIn(scope)
-    }
-    Column(
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-        ) {
-            val categories = categoriesState.value
+    CategoriesScreenContent(
+        categories = categories,
+        onBackClick = popBackStack,
+        onAddCategory = viewModel::addCategory,
+    )
+}
+
+@Composable
+private fun CategoriesScreenContent(
+    categories: List<Category>?,
+    onBackClick: () -> Unit,
+    onAddCategory: (String) -> Unit,
+) {
+    var isAdding by rememberSaveable { mutableStateOf(false) }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        BackTopBar(title = "Categories", onBackClick = onBackClick)
+        Box(modifier = Modifier.fillMaxSize()) {
             when {
-                categories == null -> {
-                    item {
-                        Text(
-                            modifier = Modifier.fillMaxWidth(),
-                            textAlign = TextAlign.Center,
-                            text = "is loading",
-                        )
-                    }
-                }
+                categories == null -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
 
-                categories.isEmpty() -> {
-                    item {
-                        Text(
-                            modifier = Modifier.fillMaxWidth(),
-                            textAlign = TextAlign.Center,
-                            text = "category list is empty",
-                        )
-                    }
-                }
+                categories.isEmpty() -> Text(
+                    modifier = Modifier.align(Alignment.Center),
+                    text = "No categories yet",
+                )
 
-                else -> {
-                    categories.onEach {
-                        item(key = it.id) {
-                            CategoryView(
-                                category = it,
-                            )
-                        }
+                // снизу место, чтобы кнопка не закрывала последнюю строку
+                else -> LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
+                    items(categories, key = { it.id }) {
+                        ListItem(headlineContent = { Text(it.name) })
+                        HorizontalDivider()
                     }
                 }
             }
+            if (categories != null) {
+                ExtendedFloatingActionButton(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(16.dp),
+                    onClick = { isAdding = true },
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    text = { Text("Add") },
+                )
+            }
         }
-        AddNewCategoryButton(
-            addNewCategoryClicked = onAddNewCategoryClicked,
-        )
     }
-}
 
-@Composable
-fun AddNewCategoryButton(addNewCategoryClicked: () -> Unit) {
-    Button(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(8.dp),
-        onClick = addNewCategoryClicked,
-        colors = ButtonDefaults.buttonColors(containerColor = Color.Black),
-    ) {
-        Text(
-            text = "add new category",
-            color = Color.White,
+    if (isAdding) {
+        // переименовать и удалить категорию нельзя, поэтому дубли не пропускаем
+        val takenNames = (categories.orEmpty() + Category.empty()).map { it.name.trim().lowercase() }
+        TextInputDialog(
+            title = "New category",
+            label = "Name",
+            hint = "It can't be renamed or deleted later.",
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            isValid = { it.isNotBlank() && it.trim().lowercase() !in takenNames },
+            onConfirm = onAddCategory,
+            onDismiss = { isAdding = false },
         )
-    }
-}
-
-@Composable
-fun CategoryView(category: Category) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(4.dp),
-        elevation = CardDefaults.cardElevation(4.dp),
-    ) {
-        Row {
-            Text(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp),
-                text = category.name,
-            )
-        }
     }
 }
