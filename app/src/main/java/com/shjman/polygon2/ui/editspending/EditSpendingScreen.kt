@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shjman.polygon2.data.Category
 import com.shjman.polygon2.data.Spending
+import com.shjman.polygon2.ui.isAcceptableAmountInput
+import com.shjman.polygon2.ui.wholeAmount
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -57,7 +59,6 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import org.koin.androidx.compose.koinViewModel
 
-private const val MAX_AMOUNT_LENGTH = 8
 private val DATE_FORMATTER = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH)
 private val TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
 
@@ -140,13 +141,18 @@ private fun EditSpendingForm(spending: Spending, categories: List<Category>, vie
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // набранное храним как есть: мелочь после запятой видна, но не сохраняется
+        var amountInput by rememberSaveable(spending.uuid) {
+            mutableStateOf(if (spending.spentAmount == 0) "" else spending.spentAmount.toString())
+        }
         OutlinedTextField(
             modifier = Modifier.fillMaxWidth(),
-            value = if (spending.spentAmount == 0) "" else spending.spentAmount.toString(),
+            value = amountInput,
             onValueChange = { text ->
-                // только цифры: запятая или точка не должны стирать сумму
-                val digits = text.filter { it.isDigit() }.take(MAX_AMOUNT_LENGTH)
-                viewModel.onSpentAmountChanged(digits.toIntOrNull() ?: 0)
+                if (isAcceptableAmountInput(text)) {
+                    amountInput = text
+                    viewModel.onSpentAmountChanged(wholeAmount(text))
+                }
             },
             label = { Text("Amount") },
             suffix = { Text("zł") },

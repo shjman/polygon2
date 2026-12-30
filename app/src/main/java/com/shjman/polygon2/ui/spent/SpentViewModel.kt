@@ -10,9 +10,11 @@ import com.shjman.polygon2.data.Category
 import com.shjman.polygon2.repository.LogRepository
 import com.shjman.polygon2.repository.SpentRepository
 import com.shjman.polygon2.ui.BaseViewModel
+import com.shjman.polygon2.ui.isAcceptableAmountInput
 import com.shjman.polygon2.ui.overview.formatMoney
 import com.shjman.polygon2.ui.snackbar.SnackbarManager
 import com.shjman.polygon2.ui.snackbar.SnackbarMessage
+import com.shjman.polygon2.ui.wholeAmount
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay

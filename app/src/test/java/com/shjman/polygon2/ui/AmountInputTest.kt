@@ -1,4 +1,4 @@
-package com.shjman.polygon2.ui.spent
+package com.shjman.polygon2.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

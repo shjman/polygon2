@@ -52,6 +52,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.shjman.polygon2.data.Category
 import com.shjman.polygon2.ui.rememberIsKeyboardVisible
+import com.shjman.polygon2.ui.wholeAmount
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import org.koin.androidx.compose.koinViewModel

@@ -1,4 +1,4 @@
-package com.shjman.polygon2.ui.spent
+package com.shjman.polygon2.ui
 
 private val AMOUNT_PATTERN = Regex("""\d{0,7}([.,]\d{0,2})?""")
 
