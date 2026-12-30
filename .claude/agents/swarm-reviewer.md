@@ -30,7 +30,9 @@ Lint и сборку повторно не гоняй, если исполнит
 
 - только `./gradlew installDebug`. Никогда `installRelease`, `uninstall`, `pm clear`;
 - перед **каждым** `adb shell input` — `adb shell dumpsys window | grep mCurrentFocus`, в строке должно быть
-  `com.shjman.polygon2.dev/`. Иначе не нажимать;
+  `com.shjman.polygon2.dev/`. Иначе не нажимать. Исключение — всплывающее меню: там `mCurrentFocus` это
+  `Pop-Up Window` без имени приложения, тогда проверить `grep mFocusedApp`: в нём должно быть
+  `com.shjman.polygon2.dev/`;
 - запуск: `adb shell monkey -p com.shjman.polygon2.dev -c android.intent.category.LAUNCHER 1`;
 - тексты и координаты — из `adb shell uiautomator dump`, выводя только нужное. Клавиатура:
   `dumpsys input_method | grep mInputShown`;
