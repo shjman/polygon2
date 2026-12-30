@@ -178,8 +178,16 @@ private fun MonthView(
             )
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
-                days.forEach { (day, daySpendings) ->
+                days.entries.forEachIndexed { dayIndex, (day, daySpendings) ->
                     item(key = day.toString()) {
+                        // между днями — полоса во всю ширину, чтобы не путать с линиями между расходами
+                        if (dayIndex > 0) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(top = 8.dp),
+                                thickness = 8.dp,
+                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            )
+                        }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
