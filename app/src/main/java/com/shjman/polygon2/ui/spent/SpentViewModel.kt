@@ -1,5 +1,8 @@
 package com.shjman.polygon2.ui.spent
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import com.google.firebase.ktx.Firebase
@@ -34,6 +37,22 @@ class SpentViewModel(
 
     private val _selectedCategoryFlow = MutableStateFlow<Category?>(null)
     val selectedCategoryFlow: StateFlow<Category?> = _selectedCategoryFlow.asStateFlow()
+
+    /** клавиатуру открываем сами только один раз за запуск приложения */
+    var shouldOpenKeyboard = true
+        private set
+
+    fun onKeyboardOpened() {
+        shouldOpenKeyboard = false
+    }
+
+    /** быстрый переход в Overview: живёт, пока не скрыли первую клавиатуру */
+    var isQuickOverviewAvailable by mutableStateOf(true)
+        private set
+
+    fun dismissQuickOverview() {
+        isQuickOverviewAvailable = false
+    }
 
     fun onAmountSpentChanged(amountSpent: Int) {
         _amountSpent.value = amountSpent

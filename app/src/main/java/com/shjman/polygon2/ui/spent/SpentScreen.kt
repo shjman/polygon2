@@ -2,6 +2,7 @@ package com.shjman.polygon2.ui.spent
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
@@ -12,19 +13,26 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.shjman.polygon2.data.Category
+import com.shjman.polygon2.ui.rememberIsKeyboardVisible
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun SpentScreen(
+    onOverviewClicked: () -> Unit,
     categoriesState: MutableState<List<Category>?> = remember { mutableStateOf(null) },
     isLoadingUIState: MutableState<Boolean> = remember { mutableStateOf(false) },
     selectedCategory: MutableState<Category?> = remember { mutableStateOf(null) },
@@ -48,45 +56,69 @@ fun SpentScreen(
             .onEach { isLoadingUIState.value = it }
             .launchIn(scope)
     }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        Text(text = "home spent screen", color = Color.Green)
+    val isKeyboardVisible by rememberIsKeyboardVisible()
+    var wasKeyboardVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(isKeyboardVisible) {
+        if (isKeyboardVisible) {
+            wasKeyboardVisible = true
+        } else if (wasKeyboardVisible) {
+            viewModel.dismissQuickOverview()
+        }
     }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .fillMaxHeight(),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        InputCategoryView(
-            categories = categoriesState.value,
-            isDropdownMenuExpanded = isDropdownMenuExpanded,
-            onDropdownMenuItemClicked = {
-                viewModel.onSelectedCategoryChanged(it)
-                isDropdownMenuExpanded.value = false
-            },
-            selectedCategory = selectedCategory.value,
-        )
-        InputAmountSpendView(
-            isLoadingUI = isLoadingUIState,
-            amountSpent = amountSpent,
-            onSpentValueChanged = { viewModel.onAmountSpentChanged(it.toIntOrNull() ?: 0) },
-        )
-        InputNoteView(
-            isLoadingUI = isLoadingUIState,
-            note = note,
-            onNoteChanged = { viewModel.onNoteChanged(it) },
-        )
-        SaveButton(
-            isLoading = isLoadingUIState,
-            onSaveAmountClicked = {
-                viewModel.onSaveButtonClicked()
-                focusManager.clearFocus()
-            },
-        )
+    DisposableEffect(Unit) {
+        onDispose { if (wasKeyboardVisible) viewModel.dismissQuickOverview() }
+    }
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            InputCategoryView(
+                categories = categoriesState.value,
+                isDropdownMenuExpanded = isDropdownMenuExpanded,
+                onDropdownMenuItemClicked = {
+                    viewModel.onSelectedCategoryChanged(it)
+                    isDropdownMenuExpanded.value = false
+                },
+                selectedCategory = selectedCategory.value,
+            )
+            InputAmountSpendView(
+                isLoadingUI = isLoadingUIState,
+                amountSpent = amountSpent,
+                onSpentValueChanged = { viewModel.onAmountSpentChanged(it.toIntOrNull() ?: 0) },
+                shouldOpenKeyboard = viewModel.shouldOpenKeyboard,
+                onKeyboardOpened = viewModel::onKeyboardOpened,
+            )
+            InputNoteView(
+                isLoadingUI = isLoadingUIState,
+                note = note,
+                onNoteChanged = { viewModel.onNoteChanged(it) },
+            )
+            SaveButton(
+                isLoading = isLoadingUIState,
+                onSaveAmountClicked = {
+                    viewModel.onSaveButtonClicked()
+                    focusManager.clearFocus()
+                },
+            )
+        }
+        if (isKeyboardVisible && viewModel.isQuickOverviewAvailable) {
+            ExtendedFloatingActionButton(
+                onClick = {
+                    focusManager.clearFocus()
+                    onOverviewClicked()
+                },
+                shape = CircleShape,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp),
+            ) {
+                Text(text = "overview")
+            }
+        }
     }
 }
 
@@ -164,8 +196,22 @@ fun InputAmountSpendView(
     isLoadingUI: MutableState<Boolean>,
     amountSpent: Int,
     onSpentValueChanged: (String) -> Unit,
+    shouldOpenKeyboard: Boolean,
+    onKeyboardOpened: () -> Unit,
 ) {
+    val focusRequester = remember { FocusRequester() }
+    val windowInfo = LocalWindowInfo.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) {
+        if (!shouldOpenKeyboard) return@LaunchedEffect
+        // при холодном старте окно ещё без фокуса, и клавиатура не откроется
+        snapshotFlow { windowInfo.isWindowFocused }.first { it }
+        focusRequester.requestFocus()
+        keyboardController?.show()
+        onKeyboardOpened()
+    }
     TextField(
+        modifier = Modifier.focusRequester(focusRequester),
         value = if (amountSpent == 0) "" else amountSpent.toString(),
         singleLine = true,
         enabled = !isLoadingUI.value,

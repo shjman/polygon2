@@ -44,7 +44,6 @@ import com.shjman.polygon2.data.convertDateStringToLocalDateTime
 import com.shjman.polygon2.ui.categories.CategoriesScreen
 import com.shjman.polygon2.ui.categories.EditCategoryScreen
 import com.shjman.polygon2.ui.edit_spending.EditSpendingScreen
-import com.shjman.polygon2.ui.home.HomeScreenDestination
 import com.shjman.polygon2.ui.overview.OverviewScreenDestination
 import com.shjman.polygon2.ui.planned.PlannedScreen
 import com.shjman.polygon2.ui.settings.AddTrustedUserScreen
@@ -75,8 +74,14 @@ fun EntryPoint(
                         .contains(currentRoute)
                 }
             }
+            val isKeyboardVisible by rememberIsKeyboardVisible()
             Scaffold(
-                bottomBar = { AnimatedBottomNavigation(appState.navHostController, currentRoute, isShowingBottomBar) },
+                bottomBar = {
+                    // под клавиатурой меню не нужно, иначе при adjustResize оно всплывает над ней
+                    if (!isKeyboardVisible) {
+                        AnimatedBottomNavigation(appState.navHostController, currentRoute, isShowingBottomBar)
+                    }
+                },
             ) { paddingValues ->
                 Box(modifier = Modifier.padding(paddingValues)) {
                     NavigationGraph(
@@ -167,7 +172,7 @@ internal fun BottomNavigation(
                 selected = currentRoute == item.screenRoute,
                 onClick = {
                     navController.navigate(item.screenRoute) {
-                        popUpTo(Screens.BottomNavItem.Home.screenRoute) {
+                        popUpTo(Screens.BottomNavItem.Spent.screenRoute) {
                             saveState = true
                         }
                         launchSingleTop = true
@@ -187,13 +192,17 @@ fun NavigationGraph(
         navController = appState.navHostController,
         startDestination = Screens.Unauthorized.screenRoute,
     ) {
-        composable(Screens.BottomNavItem.Home.screenRoute) {
-            HomeScreenDestination(
-                onClickGoNext = { appState.navHostController.navigate(Screens.BottomNavItem.Spent.screenRoute) },
-            )
-        }
         composable(Screens.BottomNavItem.Spent.screenRoute) {
             SpentScreen(
+                onOverviewClicked = {
+                    // так же, как переход по нижнему меню
+                    appState.navHostController.navigate(Screens.BottomNavItem.Overview.screenRoute) {
+                        popUpTo(Screens.BottomNavItem.Spent.screenRoute) {
+                            saveState = true
+                        }
+                        launchSingleTop = true
+                    }
+                },
             )
         }
         composable(Screens.BottomNavItem.Overview.screenRoute) {
@@ -220,7 +229,7 @@ fun NavigationGraph(
                 },
                 navigateToUnauthorizedScreen = {
                     appState.navHostController.navigate(Screens.Unauthorized.screenRoute) {
-                        popUpTo(Screens.BottomNavItem.Home.screenRoute) {
+                        popUpTo(Screens.BottomNavItem.Spent.screenRoute) {
                             inclusive = true
                         }
                     }
@@ -273,8 +282,8 @@ fun NavigationGraph(
         ) {
             UnauthorizedScreen(
                 entryIntent = entryIntent,
-                navigateToHomeScreen = {
-                    appState.navHostController.navigate(Screens.BottomNavItem.Home.screenRoute) {
+                navigateToSpentScreen = {
+                    appState.navHostController.navigate(Screens.BottomNavItem.Spent.screenRoute) {
                         appState.navHostController.graph.startDestinationRoute?.let { startDestinationRoute ->
                             popUpTo(startDestinationRoute) {
                                 inclusive = true

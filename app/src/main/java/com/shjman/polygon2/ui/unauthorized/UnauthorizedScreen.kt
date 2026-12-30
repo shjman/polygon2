@@ -38,7 +38,7 @@ fun UnauthorizedScreen(
     isLoading: MutableState<Boolean> = remember { mutableStateOf(true) },
     isUserLoggedIn: MutableState<Boolean?> = remember { mutableStateOf(null) },
     entryIntent: Intent,
-    navigateToHomeScreen: () -> Unit,
+    navigateToSpentScreen: () -> Unit,
 ) {
     val scope: CoroutineScope = rememberCoroutineScope()
     val viewModel = koinViewModel<UnauthorizedViewModel>()
@@ -67,7 +67,7 @@ fun UnauthorizedScreen(
         viewModel.isUserLoggedIn
             .onEach {
                 when (it) {
-                    true -> navigateToHomeScreen()
+                    true -> navigateToSpentScreen()
                     false, null -> isUserLoggedIn.value = it
                 }
             }
@@ -132,7 +132,7 @@ fun UnauthorizedScreen(
                         }
                     }
                 } else {
-// white screen and navigation to home screen
+// white screen and navigation to spent screen
                 }
             }
         }

@@ -4,7 +4,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Segment
 import androidx.compose.material.icons.filled.AddTask
 import androidx.compose.material.icons.filled.AttachMoney
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -17,7 +16,6 @@ sealed class Screens(var screenRoute: String) {
     data object Unauthorized : Screens("Unauthorized")
 
     sealed class BottomNavItem(val title: String, val icon: ImageVector, screenRoute: String) : Screens(screenRoute) {
-        data object Home : BottomNavItem("Home", Icons.Default.Home, "home")
         data object Spent : BottomNavItem("Spent", Icons.Filled.AttachMoney, "spent")
         data object Overview : BottomNavItem("Overview", Icons.AutoMirrored.Filled.Segment, "overview")
         data object Planned : BottomNavItem("Planned", Icons.Filled.AddTask, "planned")
@@ -25,7 +23,6 @@ sealed class Screens(var screenRoute: String) {
 
         companion object {
             fun values(): List<BottomNavItem> = listOf(
-                Home,
                 Spent,
                 Overview,
                 Planned,
