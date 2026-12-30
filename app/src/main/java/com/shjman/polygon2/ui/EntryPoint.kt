@@ -17,7 +17,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -31,10 +30,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -44,7 +41,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.shjman.polygon2.BuildConfig
-import com.shjman.polygon2.R
 import com.shjman.polygon2.data.LOCALE_DATE_TIME_FORMATTER
 import com.shjman.polygon2.data.convertDateStringToLocalDateTime
 import com.shjman.polygon2.ui.categories.CategoriesScreen
@@ -160,26 +156,11 @@ fun AnimatedBottomNavigation(navController: NavController, currentRoute: String?
 
 @Composable
 internal fun BottomNavigation(navController: NavController, currentRoute: String?) {
-    NavigationBar(
-        containerColor = colorResource(id = R.color.teal_200),
-        contentColor = Color.Black,
-    ) {
+    NavigationBar {
         Screens.BottomNavItem.values().forEach { item ->
             NavigationBarItem(
-                icon = { Icon(imageVector = item.icon, contentDescription = item.title) },
-                label = {
-                    Text(
-                        text = item.title,
-                        fontSize = 12.sp,
-                    )
-                },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Color.Black,
-                    selectedTextColor = Color.Black,
-                    unselectedIconColor = Color.Black.copy(0.4f),
-                    unselectedTextColor = Color.Black.copy(0.4f),
-                ),
-                alwaysShowLabel = true,
+                icon = { Icon(imageVector = item.icon, contentDescription = null) },
+                label = { Text(text = item.title) },
                 selected = currentRoute == item.screenRoute,
                 onClick = {
                     navController.navigate(item.screenRoute) {

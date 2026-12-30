@@ -19,7 +19,7 @@ sealed class Screens(var screenRoute: String) {
         data object Spent : BottomNavItem("Spent", Icons.Filled.AttachMoney, "spent")
         data object Overview : BottomNavItem("Overview", Icons.AutoMirrored.Filled.Segment, "overview")
         data object Planned : BottomNavItem("Planned", Icons.Filled.AddTask, "planned")
-        data object Setting : BottomNavItem("Setting", Icons.Default.Settings, "setting")
+        data object Setting : BottomNavItem("Settings", Icons.Default.Settings, "setting")
 
         companion object {
             fun values(): List<BottomNavItem> = listOf(
