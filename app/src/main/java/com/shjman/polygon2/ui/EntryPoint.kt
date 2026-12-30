@@ -2,6 +2,12 @@ package com.shjman.polygon2.ui
 
 import android.content.Intent
 import android.content.res.Resources
+import com.shjman.polygon2.BuildConfig
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -75,23 +81,41 @@ fun EntryPoint(
                 }
             }
             val isKeyboardVisible by rememberIsKeyboardVisible()
-            Scaffold(
-                bottomBar = {
-                    // под клавиатурой меню не нужно, иначе при adjustResize оно всплывает над ней
-                    if (!isKeyboardVisible) {
-                        AnimatedBottomNavigation(appState.navHostController, currentRoute, isShowingBottomBar)
+            Column {
+                if (BuildConfig.DEBUG) DebugBanner()
+                Scaffold(
+                    bottomBar = {
+                        // под клавиатурой меню не нужно, иначе при adjustResize оно всплывает над ней
+                        if (!isKeyboardVisible) {
+                            AnimatedBottomNavigation(appState.navHostController, currentRoute, isShowingBottomBar)
+                        }
+                    },
+                ) { paddingValues ->
+                    Box(modifier = Modifier.padding(paddingValues)) {
+                        NavigationGraph(
+                            appState = appState,
+                            entryIntent = entryIntent,
+                        )
                     }
-                },
-            ) { paddingValues ->
-                Box(modifier = Modifier.padding(paddingValues)) {
-                    NavigationGraph(
-                        appState = appState,
-                        entryIntent = entryIntent,
-                    )
                 }
             }
         }
     }
+}
+
+/** чтобы не путать тестовую сборку с настоящей: у них разные базы */
+@Composable
+private fun DebugBanner() {
+    Text(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color(0xFFD32F2F))
+            .padding(vertical = 2.dp),
+        text = "DEBUG · test database",
+        color = Color.White,
+        textAlign = TextAlign.Center,
+        style = MaterialTheme.typography.labelMedium,
+    )
 }
 
 @Composable
