@@ -25,6 +25,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -234,18 +235,19 @@ private fun SpendingItem(spending: Spending, onEditClicked: () -> Unit, onRemove
                     onLongClick = { isMenuExpanded = true },
                 )
                 .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .padding(end = 12.dp),
             ) {
-                Text(text = spending.category.name, style = MaterialTheme.typography.bodyLarge)
+                CategoryLabel(spending.category.name)
                 if (spending.note.isNotBlank()) {
                     Text(
+                        modifier = Modifier.padding(top = 4.dp),
                         text = spending.note,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyLarge,
                     )
                 }
             }
@@ -273,6 +275,21 @@ private fun SpendingItem(spending: Spending, onEditClicked: () -> Unit, onRemove
                 },
             )
         }
+    }
+}
+
+/** плашка, чтобы категорию нельзя было спутать с заметкой */
+@Composable
+private fun CategoryLabel(name: String) {
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+    ) {
+        Text(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            text = name,
+            style = MaterialTheme.typography.labelLarge,
+        )
     }
 }
 
