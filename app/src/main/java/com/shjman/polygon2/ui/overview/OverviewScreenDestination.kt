@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -198,7 +198,9 @@ private fun MonthView(
                             )
                         }
                     }
-                    items(daySpendings, key = { it.uuid }) { spending ->
+                    itemsIndexed(daySpendings, key = { _, spending -> spending.uuid }) { index, spending ->
+                        // разделитель только между расходами: дни уже разделены заголовками
+                        if (index > 0) HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                         SpendingItem(
                             spending = spending,
                             onEditClicked = { onEditSpendingClicked(spending.date) },
