@@ -8,12 +8,12 @@ service cloud.firestore {
     }
 
     match /entry_point/{document_user_uid}/spendings/{document=**} {
-      allow read, write: if document_user_uid == request.auth.uid
+      allow read: if document_user_uid == request.auth.uid
         || exists(/databases/$(database)/documents/entry_point/$(document_user_uid)/trusted_emails/$(request.auth.token.email));
     }
 
     match /entry_point/{document_user_uid}/categories/{document=**} {
-      allow read, write: if document_user_uid == request.auth.uid
+      allow read: if document_user_uid == request.auth.uid
         || exists(/databases/$(database)/documents/entry_point/$(document_user_uid)/trusted_emails/$(request.auth.token.email));
     }
 
