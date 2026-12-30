@@ -21,6 +21,11 @@
 - Проверять в `polygon2 dev` на записях старого вида (без новых полей; с `category` вместо `categoryID`):
   прочитать, отредактировать, сохранить, сравнить поля до и после.
 
+**Копия боевой базы** — `~/Backups/polygon2/<дата>/firestore.json` (вне репозитория, в git не добавлять).
+Снимается `python3 ~/Backups/polygon2/export.py` (только чтение; до этого `gcloud auth login` владельцем,
+после — `gcloud auth revoke`). Снять свежую перед установкой в release версии, меняющей запись расходов.
+Первая — 2026-12-30: у всех расходов есть `uuid` и `categoryID`, старого `category` в боевых данных нет.
+
 ## Стек
 
 - Kotlin 2.0.21 (Compose compiler — Gradle-плагин), Jetpack Compose (BOM 2024.04.01), Material 3, Navigation Compose
