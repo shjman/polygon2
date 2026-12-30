@@ -2,6 +2,8 @@
 <resources>
 
     <style name="Theme.Polygon2" parent="Theme.Material3.Light.NoActionBar">
-        <item name="android:statusBarColor">@color/purple_700</item>
+        <item name="android:statusBarColor">@color/screen_background</item>
+        <item name="android:windowLightStatusBar">@bool/is_light_theme</item>
+        <item name="android:windowBackground">@color/screen_background</item>
     </style>
 </resources>

@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="purple_700">#FF3700B3</color>
+    <!-- фон Material 3 по умолчанию, как MaterialTheme.colorScheme.background в Compose -->
+    <color name="screen_background">#FFFFFBFE</color>
+    <bool name="is_light_theme">true</bool>
 </resources>
