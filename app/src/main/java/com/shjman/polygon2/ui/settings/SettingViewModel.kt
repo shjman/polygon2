@@ -13,10 +13,8 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withContext
 
-class SettingViewModel(
-    private val spentRepository: SpentRepository,
-    logRepository: LogRepository,
-) : BaseViewModel(logRepository) {
+class SettingViewModel(private val spentRepository: SpentRepository, logRepository: LogRepository) :
+    BaseViewModel(logRepository) {
 
     internal val isLoading: MutableStateFlow<Boolean> = MutableStateFlow(true)
     internal val isUserObserveSomebody: MutableStateFlow<Boolean?> = MutableStateFlow(null)

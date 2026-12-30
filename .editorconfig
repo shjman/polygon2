@@ -1,0 +1,10 @@
+root = true
+
+[*.{kt,kts}]
+ktlint_code_style = android_studio
+max_line_length = 120
+# Composable-функции называются с большой буквы
+ktlint_function_naming_ignore_when_annotated_with = Composable
+# висячие запятые в проекте приняты
+ij_kotlin_allow_trailing_comma = true
+ij_kotlin_allow_trailing_comma_on_call_site = true

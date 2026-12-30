@@ -7,12 +7,15 @@ import com.shjman.polygon2.repository.SpentRepository
 import com.shjman.polygon2.ui.BaseViewModel
 import com.shjman.polygon2.ui.snackbar.SnackbarManager
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 
-class UnauthorizedViewModel(
-    private val spentRepository: SpentRepository,
-    logRepository: LogRepository,
-) : BaseViewModel(logRepository) {
+class UnauthorizedViewModel(private val spentRepository: SpentRepository, logRepository: LogRepository) :
+    BaseViewModel(logRepository) {
 
     private val _isLoading = MutableStateFlow(true)
     val isLoading: StateFlow<Boolean>

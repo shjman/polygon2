@@ -20,6 +20,9 @@ import com.shjman.polygon2.data.TrustedUser
 import com.shjman.polygon2.data.convertDateStringToLocalDateTime
 import com.shjman.polygon2.data.toCategory
 import com.shjman.polygon2.data.toSpending
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.UUID
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -27,9 +30,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import timber.log.Timber
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-import java.util.UUID
 
 class SpentRepositoryImpl(
     private val dataStore: DataStore<Preferences>,
@@ -57,38 +57,29 @@ class SpentRepositoryImpl(
             .await()
     }
 
-    override fun checkIsUserSignIn(): Boolean {
-        return firebaseAuth.currentUser != null
-    }
+    override fun checkIsUserSignIn(): Boolean = firebaseAuth.currentUser != null
 
-    override suspend fun getCategories(): List<Category> {
-        return getEntryPoint()
-            .collection(COLLECTION_CATEGORIES)
-            .get()
-            .await()
-            .documents
-            .mapNotNull { it.toObject(CategoryRemote::class.java) }
-            .map { it.toCategory() }
-    }
+    override suspend fun getCategories(): List<Category> = getEntryPoint()
+        .collection(COLLECTION_CATEGORIES)
+        .get()
+        .await()
+        .documents
+        .mapNotNull { it.toObject(CategoryRemote::class.java) }
+        .map { it.toCategory() }
 
-    override suspend fun getCategoriesFlow(): Flow<List<Category>> {
-        return getEntryPoint()
-            .collection(COLLECTION_CATEGORIES)
-            .snapshots()
-            .map { it.toObjects(CategoryRemote::class.java) }
-            .map { it.map { categoryRemote -> categoryRemote.toCategory() } }
-    }
+    override suspend fun getCategoriesFlow(): Flow<List<Category>> = getEntryPoint()
+        .collection(COLLECTION_CATEGORIES)
+        .snapshots()
+        .map { it.toObjects(CategoryRemote::class.java) }
+        .map { it.map { categoryRemote -> categoryRemote.toCategory() } }
 
-    override fun getCurrentUserData(): FirebaseUser {
-        return firebaseAuth.currentUser ?: throw Exception("firebaseAuth.currentUser == null")
-    }
+    override fun getCurrentUserData(): FirebaseUser =
+        firebaseAuth.currentUser ?: throw Exception("firebaseAuth.currentUser == null")
 
-    override suspend fun getDocumentPath(): String {
-        return if (dataStore.data.first()[IS_USER_OBSERVE_SOMEBODY] == true) {
-            dataStore.data.first()[SHARED_DOCUMENT_PATH] ?: throw Exception("SHARED_DOCUMENT_PATH == null")
-        } else {
-            getCurrentUserData().uid
-        }
+    override suspend fun getDocumentPath(): String = if (dataStore.data.first()[IS_USER_OBSERVE_SOMEBODY] == true) {
+        dataStore.data.first()[SHARED_DOCUMENT_PATH] ?: throw Exception("SHARED_DOCUMENT_PATH == null")
+    } else {
+        getCurrentUserData().uid
     }
 
     private suspend fun getEntryPoint(): DocumentReference {
@@ -107,18 +98,14 @@ class SpentRepositoryImpl(
         return getCategories().firstOrNull { it.id == popularCategoryID } ?: Category.empty()
     }
 
-    override suspend fun getSpending(
-        localDateTime: LocalDateTime,
-    ): Spending? {
-        return getEntryPoint()
-            .collection(COLLECTION_SPENDINGS)
-            .get()
-            .await()
-            .documents
-            .mapNotNull { it.toObject(SpendingRemote::class.java) }
-            .firstOrNull { localDateTime.isEqual(convertDateStringToLocalDateTime(it.date)) }
-            ?.toSpending(getCategories())
-    }
+    override suspend fun getSpending(localDateTime: LocalDateTime): Spending? = getEntryPoint()
+        .collection(COLLECTION_SPENDINGS)
+        .get()
+        .await()
+        .documents
+        .mapNotNull { it.toObject(SpendingRemote::class.java) }
+        .firstOrNull { localDateTime.isEqual(convertDateStringToLocalDateTime(it.date)) }
+        ?.toSpending(getCategories())
 
     override suspend fun getSpendings(): List<Spending> {
         val categories = getCategories()
@@ -131,14 +118,12 @@ class SpentRepositoryImpl(
             .map { it.toSpending(categories) }
     }
 
-    override suspend fun getSpendingsFlow(): Flow<List<Spending>> {
-        return getEntryPoint()
-            .collection(COLLECTION_SPENDINGS)
-            .snapshots()
-            .map { it.toObjects(SpendingRemote::class.java) }
-            .map { it to getCategories() }
-            .map { (spendingRemote, categories) -> spendingRemote.map { it.toSpending(categories) } }
-    }
+    override suspend fun getSpendingsFlow(): Flow<List<Spending>> = getEntryPoint()
+        .collection(COLLECTION_SPENDINGS)
+        .snapshots()
+        .map { it.toObjects(SpendingRemote::class.java) }
+        .map { it to getCategories() }
+        .map { (spendingRemote, categories) -> spendingRemote.map { it.toSpending(categories) } }
 
     override suspend fun getTrustedUsers(): Flow<List<TrustedUser>> {
         delay(BuildConfig.testDelayDuration)
@@ -152,7 +137,7 @@ class SpentRepositoryImpl(
         delay(BuildConfig.testDelayDuration)
         return dataStore.data
             .map { it[IS_USER_OBSERVE_SOMEBODY] }
-            .map { it == true }  // check if we observe somebody, or we observe ourself
+            .map { it == true } // check if we observe somebody, or we observe ourself
     }
 
     override suspend fun removeSharedDocumentPath() {
@@ -162,18 +147,14 @@ class SpentRepositoryImpl(
         }
     }
 
-    override suspend fun removeSpending(
-        uuid: String,
-    ) {
+    override suspend fun removeSpending(uuid: String) {
         getEntryPoint()
             .collection(COLLECTION_SPENDINGS)
             .document(uuid)
             .delete()
     }
 
-    override suspend fun saveCategory(
-        category: Category,
-    ) {
+    override suspend fun saveCategory(category: Category) {
         val newData = mutableMapOf<String, String>()
         val id = category.id
         newData["id"] = id
@@ -193,11 +174,7 @@ class SpentRepositoryImpl(
         }
     }
 
-    override suspend fun saveSpending(
-        category: Category,
-        note: String,
-        spentAmount: Int,
-    ) {
+    override suspend fun saveSpending(category: Category, note: String, spentAmount: Int) {
         delay(BuildConfig.testDelayDuration)
         val newData = mutableMapOf<String, Any>()
         val formatter = DateTimeFormatter.ofPattern(LOCALE_DATE_TIME_FORMATTER)
@@ -236,18 +213,13 @@ class SpentRepositoryImpl(
         }
     }
 
-    override suspend fun updatePopularCategoryID(
-        popularCategoryID: String,
-    ) {
+    override suspend fun updatePopularCategoryID(popularCategoryID: String) {
         dataStore.edit { preferences ->
             preferences[POPULAR_CATEGORY_ID] = popularCategoryID
         }
     }
 
-    override suspend fun updateSpending(
-        spending: Spending,
-        showSpendingUpdated: MutableSharedFlow<Unit>,
-    ) {
+    override suspend fun updateSpending(spending: Spending, showSpendingUpdated: MutableSharedFlow<Unit>) {
         val newData = mutableMapOf<String, Any>()
         newData["uuid"] = spending.uuid
         newData["date"] = spending.date.format(DateTimeFormatter.ofPattern(LOCALE_DATE_TIME_FORMATTER))

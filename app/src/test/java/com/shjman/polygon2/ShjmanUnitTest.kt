@@ -12,10 +12,9 @@ import org.junit.Test
 class ShjmanUnitTest {
     @Test
     fun addition_isCorrect() {
-
         val a1 = checkCountAndPositionOfAnagram(
             string = "abacab",
-            word = "ab"
+            word = "ab",
         )
 
         val aa1 = arrayOf(0, 1, 4)
@@ -24,10 +23,7 @@ class ShjmanUnitTest {
 //        assertEquals(4, 2 + 2)
     }
 
-    private fun checkCountAndPositionOfAnagram(
-        string: String,
-        word: String,
-    ): Array<Int> {
+    private fun checkCountAndPositionOfAnagram(string: String, word: String): Array<Int> {
         val result = mutableListOf<Int>()
         result.add(0)
         result.add(1)
@@ -35,9 +31,7 @@ class ShjmanUnitTest {
         val length = string.length
         for (i in 0..length) {
             Log.e("aaa", "aa $i")
-
         }
-
 
         return result.toTypedArray()
     }

@@ -1,14 +1,8 @@
 package com.shjman.polygon2.data
 
-data class CategoryRemote(
-    val id: String? = null,
-    val name: String? = null,
-)
+data class CategoryRemote(val id: String? = null, val name: String? = null)
 
-data class Category(
-    val id: String,
-    val name: String = "",
-) {
+data class Category(val id: String, val name: String = "") {
     companion object {
         fun empty() = Category(
             id = "id of the empty category",

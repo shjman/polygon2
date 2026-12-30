@@ -23,11 +23,25 @@
 ./gradlew assembleDebug        # сборка (проверено, проходит)
 ./gradlew installDebug         # тестовое приложение «polygon2 dev», рядом с настоящим
 ./gradlew installRelease       # настоящее приложение с боевыми данными — только по просьбе пользователя
+./gradlew ktlintFormat         # автоисправление стиля
+./gradlew ktlintCheck lintDebug # проверка стиля и Android Lint
 ./gradlew testDebugUnitTest    # сейчас падает, см. «Известные проблемы»
 ```
 
 В debug-сборке `BuildConfig.testDelayDuration = 2000` — искусственная задержка 2 с перед многими операциями,
 чтобы видеть состояния загрузки. В release — 0. Медленный debug не является багом производительности.
+
+## Проверка после правок
+
+В конце любых правок кода или Gradle-файлов запускать `./gradlew ktlintFormat`, затем
+`./gradlew ktlintCheck lintDebug assembleDebug` — всё должно проходить без замечаний.
+Android Lint настроен так, что предупреждение роняет сборку (`warningsAsErrors`). Замечания чинить,
+а не отключать; правило отключать, только объяснив пользователю почему.
+Стиль ktlint — в `.editorconfig`.
+
+Коммиты Claude делать разрешено, push — только по просьбе. Перед `git commit` хук Claude Code
+(`.claude/settings.json`, `.claude/hooks/lint-before-commit.sh`) сам прогоняет `ktlintCheck lintDebug`
+и останавливает коммит при замечаниях. Хук проверяет рабочую копию, а не только то, что добавлено в коммит.
 
 ## Окружения
 

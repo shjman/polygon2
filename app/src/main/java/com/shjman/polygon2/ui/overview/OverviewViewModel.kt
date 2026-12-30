@@ -10,16 +10,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withContext
 
-class OverviewViewModel(
-    private val spentRepository: SpentRepository,
-    logRepository: LogRepository,
-) : BaseViewModel(logRepository) {
+class OverviewViewModel(private val spentRepository: SpentRepository, logRepository: LogRepository) :
+    BaseViewModel(logRepository) {
 
     private val _spendingsFlow: MutableStateFlow<List<Spending>?> = MutableStateFlow(null)
     val spendingsFlow: StateFlow<List<Spending>?> = _spendingsFlow

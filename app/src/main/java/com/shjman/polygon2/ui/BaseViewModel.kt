@@ -9,21 +9,15 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-open class BaseViewModel(
-    private val logRepository: LogRepository,
-) : ViewModel() {
+open class BaseViewModel(private val logRepository: LogRepository) : ViewModel() {
 
-    fun launchCatching(
-        useSnackbar: Boolean = true,
-        block: suspend CoroutineScope.() -> Unit,
-    ) =
-        viewModelScope.launch(
-            context = CoroutineExceptionHandler { _, throwable ->
-                if (useSnackbar) {
-                    SnackbarManager.showMessage(throwable.toSnackbarMessage())
-                }
-                logRepository.logNonFatalCrash(throwable)
-            },
-            block = block,
-        )
+    fun launchCatching(useSnackbar: Boolean = true, block: suspend CoroutineScope.() -> Unit) = viewModelScope.launch(
+        context = CoroutineExceptionHandler { _, throwable ->
+            if (useSnackbar) {
+                SnackbarManager.showMessage(throwable.toSnackbarMessage())
+            }
+            logRepository.logNonFatalCrash(throwable)
+        },
+        block = block,
+    )
 }

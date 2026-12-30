@@ -5,6 +5,12 @@ plugins {
     alias(libs.plugins.google.services)
     alias(libs.plugins.firebase.crashlytics)
     alias(libs.plugins.firebase.perf)
+    alias(libs.plugins.ktlint)
+}
+
+ktlint {
+    version = libs.versions.ktlintEngine.get()
+    android = true
 }
 
 android {
@@ -49,6 +55,11 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+    lint {
+        warningsAsErrors = true
+        // обновление версий — отдельная задача, а не замечание к текущей правке
+        disable += listOf("GradleDependency", "AndroidGradlePluginVersion", "OldTargetApi", "ObsoleteLintCustomCheck")
     }
     packaging {
         resources {

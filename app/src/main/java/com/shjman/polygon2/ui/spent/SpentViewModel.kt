@@ -14,14 +14,16 @@ import com.shjman.polygon2.repository.SpentRepository
 import com.shjman.polygon2.ui.BaseViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
-class SpentViewModel(
-    private val spentRepository: SpentRepository,
-    logRepository: LogRepository,
-) : BaseViewModel(logRepository) {
+class SpentViewModel(private val spentRepository: SpentRepository, logRepository: LogRepository) :
+    BaseViewModel(logRepository) {
 
     private val _amountSpent: MutableLiveData<Int> = MutableLiveData<Int>(0)
     val amountSpent: LiveData<Int> = _amountSpent

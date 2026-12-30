@@ -5,16 +5,14 @@ import com.shjman.polygon2.data.Category
 import com.shjman.polygon2.repository.LogRepository
 import com.shjman.polygon2.repository.SpentRepository
 import com.shjman.polygon2.ui.BaseViewModel
+import java.util.UUID
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
-import java.util.*
 
-class EditCategoryViewModel(
-    private val spentRepository: SpentRepository,
-    logRepository: LogRepository,
-) : BaseViewModel(logRepository) {
+class EditCategoryViewModel(private val spentRepository: SpentRepository, logRepository: LogRepository) :
+    BaseViewModel(logRepository) {
 
     val categoryName = MutableStateFlow("")
     val isProceedButtonEnabled = MutableStateFlow(false)

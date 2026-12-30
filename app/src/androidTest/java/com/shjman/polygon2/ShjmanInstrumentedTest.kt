@@ -3,7 +3,7 @@ package com.shjman.polygon2
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -20,22 +20,19 @@ class ShjmanInstrumentedTest {
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
         val a1 = checkCountAndPositionOfAnagram(
             string = "abacab",
-            word = "ab"
+            word = "ab",
         )
         val aa1 = arrayOf(0, 1, 4)
         assertEquals(aa1, a1)
         val a2 = checkCountAndPositionOfAnagram(
             string = "abacab",
-            word = "bca"
+            word = "bca",
         )
         val aa2 = arrayOf(1, 3)
         assertEquals(aa2, a2)
     }
 
-    private fun checkCountAndPositionOfAnagram(
-        string: String,
-        word: String,
-    ): Array<Int> {
+    private fun checkCountAndPositionOfAnagram(string: String, word: String): Array<Int> {
         val result = mutableListOf<Int>()
         val length = string.length
         val worldLength = word.length

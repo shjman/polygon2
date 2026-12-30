@@ -1,4 +1,4 @@
-package com.shjman.polygon2.ui.edit_spending
+package com.shjman.polygon2.ui.editspending
 
 import com.shjman.polygon2.BuildConfig
 import com.shjman.polygon2.data.Category
@@ -6,17 +6,19 @@ import com.shjman.polygon2.data.Spending
 import com.shjman.polygon2.repository.LogRepository
 import com.shjman.polygon2.repository.SpentRepository
 import com.shjman.polygon2.ui.BaseViewModel
-import kotlinx.coroutines.*
+import java.time.LocalDateTime
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.time.LocalDateTime
+import kotlinx.coroutines.withContext
 
-class EditSpendingViewModel(
-    private val spentRepository: SpentRepository,
-    logRepository: LogRepository,
-) : BaseViewModel(logRepository) {
+class EditSpendingViewModel(private val spentRepository: SpentRepository, logRepository: LogRepository) :
+    BaseViewModel(logRepository) {
 
     companion object {
         const val DELAY_DURATION = BuildConfig.testDelayDuration
@@ -75,7 +77,7 @@ class EditSpendingViewModel(
                 async {
                     delay(DELAY_DURATION)
                     _categories.value = spentRepository.getCategories()
-                }
+                },
             )
             _isLoading.value = false
         }
@@ -87,8 +89,8 @@ class EditSpendingViewModel(
                 ?.withYear(newYear)
                 ?.withMonth(newMonth)
                 ?.withDayOfMonth(newDayOfMonth) ?: throw Exception(
-                "onSpendingDateChanged() wtf ? newYear = $newYear newMonth = $newMonth  newDayOfMonth = $newDayOfMonth"
-            )
+                "onSpendingDateChanged() wtf ? newYear = $newYear newMonth = $newMonth  newDayOfMonth = $newDayOfMonth",
+            ),
         )
     }
 
@@ -97,8 +99,8 @@ class EditSpendingViewModel(
             date = _spending.value?.date
                 ?.withHour(newHour)
                 ?.withMinute(newMinute) ?: throw Exception(
-                "onSpendingTimeChanged() wtf ? newHour = $newHour newMinute = $newMinute"
-            )
+                "onSpendingTimeChanged() wtf ? newHour = $newHour newMinute = $newMinute",
+            ),
         )
     }
 }

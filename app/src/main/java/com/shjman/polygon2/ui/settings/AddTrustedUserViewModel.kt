@@ -10,10 +10,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 
-class AddTrustedUserViewModel(
-    private val spentRepository: SpentRepository,
-    logRepository: LogRepository,
-) : BaseViewModel(logRepository) {
+class AddTrustedUserViewModel(private val spentRepository: SpentRepository, logRepository: LogRepository) :
+    BaseViewModel(logRepository) {
 
     val isProceedButtonEnabled = MutableStateFlow(false)
     val trustedUserEmail = MutableStateFlow("")
@@ -23,7 +21,9 @@ class AddTrustedUserViewModel(
 
     fun trustedUserEmailChanged(newValue: String) {
         trustedUserEmail.value = newValue
-        isProceedButtonEnabled.value = newValue.trim().isNotBlank() && Patterns.EMAIL_ADDRESS.matcher(newValue).matches()
+        isProceedButtonEnabled.value =
+            newValue.trim().isNotBlank() &&
+            Patterns.EMAIL_ADDRESS.matcher(newValue).matches()
     }
 
     fun onDoneClicked() {

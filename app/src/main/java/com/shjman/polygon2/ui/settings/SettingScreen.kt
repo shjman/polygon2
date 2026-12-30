@@ -7,15 +7,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -52,8 +52,7 @@ fun SettingScreen(
     }
     Box(
         modifier = modifier,
-    )
-    {
+    ) {
         if (isLoading) {
             ShowProgress()
         } else {
@@ -68,7 +67,7 @@ fun SettingScreen(
                         modifier = Modifier
                             .padding(12.dp)
                             .weight(1f),
-                        text = ("Hello " + userData?.email)  // todo something like loadings?
+                        text = ("Hello " + userData?.email), // todo something like loadings?
                     )
                     Button(
                         onClick = onSignOutClick,
@@ -84,7 +83,7 @@ fun SettingScreen(
                     true -> {
                         Text(
                             text = "you are observing somebody",
-                            modifier = Modifier.padding(horizontal = 12.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp),
                         ) // todo add email who does user observe
                         StopObserveSharedDatabaseButton(
                             onStopObserveSharedDatabaseClicked = onStopObserveSharedDatabaseClick,
@@ -104,20 +103,18 @@ fun SettingScreen(
 }
 
 @Composable
-fun StopObserveSharedDatabaseButton(
-    onStopObserveSharedDatabaseClicked: () -> Unit,
-) {
+fun StopObserveSharedDatabaseButton(onStopObserveSharedDatabaseClicked: () -> Unit) {
     Button(
         onClick = { onStopObserveSharedDatabaseClicked() },
         colors = ButtonDefaults.buttonColors(containerColor = Color.White),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Icon(
                 modifier = Modifier.padding(end = 12.dp),
                 imageVector = Icons.Outlined.Close,
-                contentDescription = Icons.Outlined.Close.name
+                contentDescription = Icons.Outlined.Close.name,
             )
             Text(
                 text = "stop observe shared database",
@@ -134,12 +131,12 @@ fun CategoriesScreenButton(navigateToCategoriesScreen: () -> Unit) {
         colors = ButtonDefaults.buttonColors(containerColor = Color.White),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Icon(
                 modifier = Modifier.padding(end = 12.dp),
                 imageVector = Icons.Outlined.Category,
-                contentDescription = Icons.Outlined.Category.name
+                contentDescription = Icons.Outlined.Category.name,
             )
             Text(
                 text = "categories",
@@ -150,15 +147,13 @@ fun CategoriesScreenButton(navigateToCategoriesScreen: () -> Unit) {
 }
 
 @Composable
-fun SharingSettingsButton(
-    navigateToSharingSettingsScreen: () -> Unit,
-) {
+fun SharingSettingsButton(navigateToSharingSettingsScreen: () -> Unit) {
     Button(
         onClick = navigateToSharingSettingsScreen,
         colors = ButtonDefaults.buttonColors(containerColor = Color.White),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Icon(
                 modifier = Modifier.padding(end = 12.dp),
@@ -180,7 +175,7 @@ fun ShowProgress() {
             .fillMaxWidth()
             .fillMaxHeight(),
         verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         CircularProgressIndicator(color = Color.Green)
     }

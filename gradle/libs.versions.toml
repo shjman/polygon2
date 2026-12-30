@@ -4,6 +4,8 @@ kotlin = "2.0.21"
 google-services = "4.4.0"
 firebase-crashlytics-plugin = "2.9.9"
 firebase-perf-plugin = "1.4.2"
+ktlint-plugin = "12.1.2"
+ktlintEngine = "1.5.0"
 
 activity-compose = "1.9.0"
 compose-bom = "2024.04.01"
@@ -69,3 +71,4 @@ kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "ko
 google-services = { id = "com.google.gms.google-services", version.ref = "google-services" }
 firebase-crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "firebase-crashlytics-plugin" }
 firebase-perf = { id = "com.google.firebase.firebase-perf", version.ref = "firebase-perf-plugin" }
+ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint-plugin" }

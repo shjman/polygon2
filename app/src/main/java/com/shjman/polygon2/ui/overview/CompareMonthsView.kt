@@ -51,7 +51,7 @@ private fun compare(spendings: List<Spending>): Comparison {
         // сначала по тратам свежего месяца, при равенстве — по сумме за всё время
         .sortedWith(
             compareByDescending<Pair<Category, List<Int>>> { it.second.first() }
-                .thenByDescending { it.second.sum() }
+                .thenByDescending { it.second.sum() },
         )
 
     return Comparison(
@@ -63,10 +63,7 @@ private fun compare(spendings: List<Spending>): Comparison {
 
 /** Категории × месяцы: названия закреплены слева, месяцы листаются вбок */
 @Composable
-fun CompareMonthsView(
-    spendings: List<Spending>,
-    modifier: Modifier = Modifier,
-) {
+fun CompareMonthsView(spendings: List<Spending>, modifier: Modifier = Modifier) {
     val comparison = remember(spendings) { compare(spendings) }
     val horizontalScroll = rememberScrollState() // общий для шапки и цифр
     val currentYear = YearMonth.now().year

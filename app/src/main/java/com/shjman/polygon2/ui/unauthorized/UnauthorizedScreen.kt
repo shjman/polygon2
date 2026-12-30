@@ -82,7 +82,7 @@ fun UnauthorizedScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .wrapContentSize(Alignment.Center)
+            .wrapContentSize(Alignment.Center),
     ) {
         if (isLoading.value) {
             CircularProgressIndicator(
@@ -112,12 +112,12 @@ fun UnauthorizedScreen(
                             horizontalArrangement = Arrangement.Center,
                         ) {
                             Text(
-                                text = "please sing in to start"
+                                text = "please sing in to start",
                             )
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center
+                            horizontalArrangement = Arrangement.Center,
                         ) {
                             Button(
                                 onClick = {
@@ -125,7 +125,7 @@ fun UnauthorizedScreen(
                                         viewModel.onSignInClicked()
                                     }
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color.White)
+                                colors = ButtonDefaults.buttonColors(containerColor = Color.White),
                             ) {
                                 Text(text = "sign in", color = Color.Black)
                             }
@@ -144,6 +144,6 @@ private fun requestToSignIn(loginLauncher: ActivityResultLauncher<Intent>) {
         AuthUI.getInstance()
             .createSignInIntentBuilder()
             .setAvailableProviders(listOf(AuthUI.IdpConfig.GoogleBuilder().build()))
-            .build()
+            .build(),
     )
 }

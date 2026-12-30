@@ -29,9 +29,7 @@ import kotlinx.coroutines.flow.onEach
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
-fun SharingSettingsScreen(
-    navigateToAddTrustedUser: () -> Unit,
-) {
+fun SharingSettingsScreen(navigateToAddTrustedUser: () -> Unit) {
     val context = LocalContext.current
     val sendInviteLink: (String) -> Unit = remember {
         { documentPath ->
@@ -65,10 +63,10 @@ fun SharingSettingsScreen(
             .padding(8.dp),
     ) {
         Text(
-            text = "List of trusted users:"
+            text = "List of trusted users:",
         )
         LazyColumn(
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
         ) {
             val trustedUsersList = trustedUsers
             when {
@@ -114,9 +112,7 @@ fun SharingSettingsScreen(
 }
 
 @Composable
-fun SendInviteLinkButton(
-    onSendInviteLinkButtonClicked: () -> Unit,
-) {
+fun SendInviteLinkButton(onSendInviteLinkButtonClicked: () -> Unit) {
     Button(
         modifier = Modifier
             .fillMaxWidth()
@@ -130,9 +126,7 @@ fun SendInviteLinkButton(
 }
 
 @Composable
-fun AddTrustedUserButton(
-    onAddTrustedUserClicked: () -> Unit,
-) {
+fun AddTrustedUserButton(onAddTrustedUserClicked: () -> Unit) {
     Button(
         modifier = Modifier
             .fillMaxWidth()
@@ -146,17 +140,14 @@ fun AddTrustedUserButton(
 }
 
 @Composable
-fun TrustedUserView(
-    trustedUser: TrustedUser,
-) {
+fun TrustedUserView(trustedUser: TrustedUser) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(4.dp),
         elevation = CardDefaults.cardElevation(4.dp),
     ) {
-        Row()
-        {
+        Row {
             Text(
                 modifier = Modifier
                     .fillMaxWidth()

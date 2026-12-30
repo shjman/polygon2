@@ -2,19 +2,16 @@ package com.shjman.polygon2.ui
 
 import android.content.Intent
 import android.content.res.Resources
-import com.shjman.polygon2.BuildConfig
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
@@ -44,12 +43,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.shjman.polygon2.BuildConfig
 import com.shjman.polygon2.R
 import com.shjman.polygon2.data.LOCALE_DATE_TIME_FORMATTER
 import com.shjman.polygon2.data.convertDateStringToLocalDateTime
 import com.shjman.polygon2.ui.categories.CategoriesScreen
 import com.shjman.polygon2.ui.categories.EditCategoryScreen
-import com.shjman.polygon2.ui.edit_spending.EditSpendingScreen
+import com.shjman.polygon2.ui.editspending.EditSpendingScreen
 import com.shjman.polygon2.ui.overview.OverviewScreenDestination
 import com.shjman.polygon2.ui.planned.PlannedScreen
 import com.shjman.polygon2.ui.settings.AddTrustedUserScreen
@@ -59,13 +59,11 @@ import com.shjman.polygon2.ui.snackbar.SnackbarManager
 import com.shjman.polygon2.ui.spent.SpentScreen
 import com.shjman.polygon2.ui.theme.Polygon2Theme
 import com.shjman.polygon2.ui.unauthorized.UnauthorizedScreen
-import kotlinx.coroutines.CoroutineScope
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.CoroutineScope
 
 @Composable
-fun EntryPoint(
-    entryIntent: Intent,
-) {
+fun EntryPoint(entryIntent: Intent) {
 //    val entryPointViewModel: EntryPointViewModel = koinViewModel() todo
 
     Polygon2Theme {
@@ -125,33 +123,25 @@ fun rememberAppState(
     resources: Resources = resources(),
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     snackbarManager: SnackbarManager = SnackbarManager,
-): AppState {
-    return remember(coroutineScope, resources, snackbarHostState, snackbarManager) {
-        AppState(
-            coroutineScope = coroutineScope,
-            navHostController = navHostController,
-            resources = resources,
-            snackbarHostState = snackbarHostState,
-            snackbarManager = snackbarManager,
-        )
-    }
+): AppState = remember(coroutineScope, resources, snackbarHostState, snackbarManager) {
+    AppState(
+        coroutineScope = coroutineScope,
+        navHostController = navHostController,
+        resources = resources,
+        snackbarHostState = snackbarHostState,
+        snackbarManager = snackbarManager,
+    )
 }
 
 @Composable
 @ReadOnlyComposable
-fun resources(): Resources {
-    return LocalContext.current.resources
-}
+fun resources(): Resources = LocalContext.current.resources
 
 const val SHOW_HIDE_BOTTOM_BAR_ANIMATION_SPEED = 350
 const val KEY_SHARED_DOCUMENT_PATH = "dp"
 
 @Composable
-fun AnimatedBottomNavigation(
-    navController: NavController,
-    currentRoute: String?,
-    isShowingBottomBar: Boolean,
-) {
+fun AnimatedBottomNavigation(navController: NavController, currentRoute: String?, isShowingBottomBar: Boolean) {
     AnimatedVisibility(
         visible = isShowingBottomBar,
         enter = fadeIn(
@@ -169,13 +159,10 @@ fun AnimatedBottomNavigation(
 }
 
 @Composable
-internal fun BottomNavigation(
-    navController: NavController,
-    currentRoute: String?,
-) {
+internal fun BottomNavigation(navController: NavController, currentRoute: String?) {
     NavigationBar(
         containerColor = colorResource(id = R.color.teal_200),
-        contentColor = Color.Black
+        contentColor = Color.Black,
     ) {
         Screens.BottomNavItem.values().forEach { item ->
             NavigationBarItem(
@@ -183,7 +170,7 @@ internal fun BottomNavigation(
                 label = {
                     Text(
                         text = item.title,
-                        fontSize = 12.sp
+                        fontSize = 12.sp,
                     )
                 },
                 colors = NavigationBarItemDefaults.colors(
@@ -201,17 +188,14 @@ internal fun BottomNavigation(
                         }
                         launchSingleTop = true
                     }
-                }
+                },
             )
         }
     }
 }
 
 @Composable
-fun NavigationGraph(
-    appState: AppState,
-    entryIntent: Intent,
-) {
+fun NavigationGraph(appState: AppState, entryIntent: Intent) {
     NavHost(
         navController = appState.navHostController,
         startDestination = Screens.Unauthorized.screenRoute,
@@ -231,8 +215,11 @@ fun NavigationGraph(
         }
         composable(Screens.BottomNavItem.Overview.screenRoute) {
             OverviewScreenDestination(
-                onEditSpendingClicked = { localDateTime -> // todo rework to use id of spending
-                    val localDateTimeString = localDateTime.format(DateTimeFormatter.ofPattern(LOCALE_DATE_TIME_FORMATTER))
+                onEditSpendingClicked = { localDateTime ->
+                    // todo rework to use id of spending
+                    val localDateTimeString = localDateTime.format(
+                        DateTimeFormatter.ofPattern(LOCALE_DATE_TIME_FORMATTER),
+                    )
                     appState.navHostController.navigate(Screens.EditSpending.screenRoute + "/$localDateTimeString") {
                         launchSingleTop = true
                         restoreState = true
@@ -261,21 +248,21 @@ fun NavigationGraph(
             )
         }
         composable(
-            route = Screens.AddTrustedUserScreen.screenRoute
+            route = Screens.AddTrustedUserScreen.screenRoute,
         ) {
             AddTrustedUserScreen(
                 popBackStack = { appState.navHostController.popBackStack() },
             )
         }
         composable(
-            route = Screens.Categories.screenRoute
+            route = Screens.Categories.screenRoute,
         ) {
             CategoriesScreen(
                 navigateToEditCategory = { appState.navHostController.navigate(Screens.EditCategory.screenRoute) },
             )
         }
         composable(
-            route = Screens.EditCategory.screenRoute
+            route = Screens.EditCategory.screenRoute,
         ) {
             EditCategoryScreen(
                 popBackStack = { appState.navHostController.popBackStack() },
@@ -283,9 +270,8 @@ fun NavigationGraph(
         }
         composable(
             route = Screens.EditSpending.screenRoute + "/{localDateTimeString}",
-            arguments = listOf(navArgument("localDateTimeString") { type = NavType.StringType })
-        )
-        { backStackEntry ->
+            arguments = listOf(navArgument("localDateTimeString") { type = NavType.StringType }),
+        ) { backStackEntry ->
             val localDateTimeString = backStackEntry.arguments?.getString("localDateTimeString")
             localDateTimeString?.let {
                 EditSpendingScreen(
@@ -295,14 +281,16 @@ fun NavigationGraph(
             }
         }
         composable(
-            route = Screens.SharingSettings.screenRoute
+            route = Screens.SharingSettings.screenRoute,
         ) {
             SharingSettingsScreen(
-                navigateToAddTrustedUser = { appState.navHostController.navigate(Screens.AddTrustedUserScreen.screenRoute) },
+                navigateToAddTrustedUser = {
+                    appState.navHostController.navigate(Screens.AddTrustedUserScreen.screenRoute)
+                },
             )
         }
         composable(
-            route = Screens.Unauthorized.screenRoute
+            route = Screens.Unauthorized.screenRoute,
         ) {
             UnauthorizedScreen(
                 entryIntent = entryIntent,

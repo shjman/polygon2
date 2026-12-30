@@ -1,4 +1,4 @@
-package com.shjman.polygon2.ui.edit_spending
+package com.shjman.polygon2.ui.editspending
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,13 +49,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shjman.polygon2.data.Category
 import com.shjman.polygon2.data.Spending
-import org.koin.androidx.compose.koinViewModel
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import org.koin.androidx.compose.koinViewModel
 
 private const val MAX_AMOUNT_LENGTH = 8
 private val DATE_FORMATTER = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH)
@@ -63,10 +63,7 @@ private val TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EditSpendingScreen(
-    localDateTimeSpending: LocalDateTime,
-    popBackStack: () -> Unit,
-) {
+fun EditSpendingScreen(localDateTimeSpending: LocalDateTime, popBackStack: () -> Unit) {
     val viewModel = koinViewModel<EditSpendingViewModel>()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val spending by viewModel.spending.collectAsStateWithLifecycle()
@@ -109,11 +106,7 @@ fun EditSpendingScreen(
 }
 
 @Composable
-private fun EditSpendingForm(
-    spending: Spending,
-    categories: List<Category>,
-    viewModel: EditSpendingViewModel,
-) {
+private fun EditSpendingForm(spending: Spending, categories: List<Category>, viewModel: EditSpendingViewModel) {
     val focusManager = LocalFocusManager.current
     val date = spending.date
     var isDatePickerShown by rememberSaveable { mutableStateOf(false) }
@@ -251,11 +244,7 @@ private fun CategoryField(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SpendingDatePicker(
-    date: LocalDate,
-    onDismiss: () -> Unit,
-    onDateSelected: (LocalDate) -> Unit,
-) {
+private fun SpendingDatePicker(date: LocalDate, onDismiss: () -> Unit, onDateSelected: (LocalDate) -> Unit) {
     // DatePicker считает дни в UTC, поэтому переводим туда и обратно без часового пояса устройства
     val state = rememberDatePickerState(
         initialSelectedDateMillis = date.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli(),
@@ -297,12 +286,7 @@ private fun SpendingTimePicker(
 
 /** поле только для чтения: по нажатию открывается диалог выбора */
 @Composable
-private fun PickerField(
-    label: String,
-    value: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun PickerField(label: String, value: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier = modifier) {
         OutlinedTextField(
             modifier = Modifier.fillMaxWidth(),

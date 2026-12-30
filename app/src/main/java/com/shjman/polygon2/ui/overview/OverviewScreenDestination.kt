@@ -42,14 +42,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shjman.polygon2.data.Spending
-import org.koin.androidx.compose.koinViewModel
 import java.time.LocalDateTime
 import java.time.YearMonth
+import org.koin.androidx.compose.koinViewModel
 
 @Composable
-fun OverviewScreenDestination(
-    onEditSpendingClicked: (LocalDateTime) -> Unit,
-) {
+fun OverviewScreenDestination(onEditSpendingClicked: (LocalDateTime) -> Unit) {
     val viewModel: OverviewViewModel = koinViewModel()
     val spendings by viewModel.spendingsFlow.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
@@ -215,11 +213,7 @@ private fun MonthView(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SpendingItem(
-    spending: Spending,
-    onEditClicked: () -> Unit,
-    onRemoveClicked: () -> Unit,
-) {
+private fun SpendingItem(spending: Spending, onEditClicked: () -> Unit, onRemoveClicked: () -> Unit) {
     var isMenuExpanded by remember { mutableStateOf(false) }
     Box {
         Row(

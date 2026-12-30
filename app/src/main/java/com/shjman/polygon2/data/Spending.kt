@@ -7,7 +7,6 @@ import kotlin.random.Random
 import kotlin.random.nextUInt
 import kotlin.random.nextULong
 
-
 data class SpendingRemote(
     val uuid: String? = null,
     val date: String? = null,
@@ -39,24 +38,21 @@ data class Spending(
     }
 }
 
-fun SpendingRemote.toSpending(categories: List<Category>): Spending {
-    return Spending(
-        uuid = uuid ?: (date + UUID.randomUUID()),
-        date = convertDateStringToLocalDateTime(date),
-        category = getCategory(category, categoryID, categories),
-        spentAmount = spentAmount ?: 0,
-        currency = currency,
-        note = note ?: "",
-    )
-}
+fun SpendingRemote.toSpending(categories: List<Category>): Spending = Spending(
+    uuid = uuid ?: (date + UUID.randomUUID()),
+    date = convertDateStringToLocalDateTime(date),
+    category = getCategory(category, categoryID, categories),
+    spentAmount = spentAmount ?: 0,
+    currency = currency,
+    note = note ?: "",
+)
 
-fun getCategory(categoryName: String?, categoryID: String?, categories: List<Category>): Category {
-    return if (categoryName != null) {
+fun getCategory(categoryName: String?, categoryID: String?, categories: List<Category>): Category =
+    if (categoryName != null) {
         categories.firstOrNull { it.name == categoryName } ?: Category.empty() // to support legacy data
     } else {
         categories.firstOrNull { it.id == categoryID } ?: Category.empty()
     }
-}
 
 fun convertDateStringToLocalDateTime(date: String?): LocalDateTime = LocalDateTime.parse(
     date,

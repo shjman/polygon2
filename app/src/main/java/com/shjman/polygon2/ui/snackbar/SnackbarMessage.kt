@@ -9,17 +9,18 @@ sealed class SnackbarMessage {
     class ResourceSnackbar(@StringRes val message: Int) : SnackbarMessage()
 
     companion object {
-        fun SnackbarMessage.toMessage(resources: Resources): String {
-            return when (this) {
-                is StringSnackbar -> this.message
-                is ResourceSnackbar -> resources.getString(this.message)
-            }
+        fun SnackbarMessage.toMessage(resources: Resources): String = when (this) {
+            is StringSnackbar -> this.message
+            is ResourceSnackbar -> resources.getString(this.message)
         }
 
         fun Throwable.toSnackbarMessage(): SnackbarMessage {
             val message = this.message.orEmpty()
-            return if (message.isNotBlank()) StringSnackbar(message)
-            else ResourceSnackbar(R.string.generic_error)
+            return if (message.isNotBlank()) {
+                StringSnackbar(message)
+            } else {
+                ResourceSnackbar(R.string.generic_error)
+            }
         }
     }
 }
