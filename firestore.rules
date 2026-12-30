@@ -1,0 +1,24 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /entry_point/{document_user_uid} {
+      allow read: if exists(/databases/$(database)/documents/entry_point/$(document_user_uid)/trusted_emails/$(request.auth.token.email));
+      allow write: if document_user_uid == request.auth.uid;
+    }
+
+    match /entry_point/{document_user_uid}/spendings/{document=**} {
+      allow read, write: if document_user_uid == request.auth.uid
+        || exists(/databases/$(database)/documents/entry_point/$(document_user_uid)/trusted_emails/$(request.auth.token.email));
+    }
+
+    match /entry_point/{document_user_uid}/categories/{document=**} {
+      allow read, write: if document_user_uid == request.auth.uid
+        || exists(/databases/$(database)/documents/entry_point/$(document_user_uid)/trusted_emails/$(request.auth.token.email));
+    }
+
+    match /entry_point/{document_user_uid}/trusted_emails/{document=**} {
+      allow read, write: if document_user_uid == request.auth.uid;
+    }
+  }
+}

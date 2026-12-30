@@ -24,9 +24,13 @@ android {
 
     buildTypes {
         debug {
+            // отдельное приложение с тестовой базой spendings-dev (src/debug/google-services.json)
+            applicationIdSuffix ".dev"
             buildConfigField "long", "testDelayDuration", "2000"
         }
         release {
+            // никуда не публикуется: подписываем debug-ключом, чтобы ставиться поверх уже установленного
+            signingConfig signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             buildConfigField "long", "testDelayDuration", "0"
