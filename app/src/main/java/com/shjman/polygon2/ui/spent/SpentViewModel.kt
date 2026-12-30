@@ -7,6 +7,7 @@ import com.google.firebase.ktx.Firebase
 import com.google.firebase.perf.ktx.performance
 import com.shjman.polygon2.BuildConfig
 import com.shjman.polygon2.data.Category
+import com.shjman.polygon2.data.UNKNOWN_CATEGORY_ID
 import com.shjman.polygon2.repository.LogRepository
 import com.shjman.polygon2.repository.SpentRepository
 import com.shjman.polygon2.ui.BaseViewModel
@@ -96,13 +97,14 @@ class SpentViewModel(private val spentRepository: SpentRepository, logRepository
         categoriesJob = launchCatching {
             delay(BuildConfig.testDelayDuration)
             spentRepository.getCategoriesFlow().collect { categories ->
-                if (categories.isEmpty()) {
-                    spentRepository.saveCategory(Category.empty())
-                    return@collect
-                }
-                _categories.value = categories
-                if (categories.none { it.id == _selectedCategory.value?.id }) {
-                    _selectedCategory.value = spentRepository.getPopularCategory()
+                val visible = categories.filter { !it.archived }
+                _categories.value = visible
+                val selected = visible.firstOrNull { it.id == _selectedCategory.value?.id }
+                if (selected != null) {
+                    _selectedCategory.value = selected
+                } else {
+                    val popularCategoryID = spentRepository.getPopularCategoryID()
+                    _selectedCategory.value = visible.firstOrNull { it.id == popularCategoryID }
                     updatePopularCategoryInStorage()
                 }
             }
@@ -114,7 +116,9 @@ class SpentViewModel(private val spentRepository: SpentRepository, logRepository
         myTrace.start()
         launchCatching {
             val spendings = spentRepository.getSpendings()
+            // unknown и archived в чипах нет, поэтому популярными они быть не могут
             val last15Spendings = spendings
+                .filter { it.category.id != UNKNOWN_CATEGORY_ID && !it.category.archived }
                 .sortedByDescending { spending -> spending.date }
                 .take(15) // take/follow last fresh spendings
             val popularCategoryID = last15Spendings

@@ -149,6 +149,10 @@ private fun CategoryChips(
         }
         return
     }
+    if (categories.isEmpty()) {
+        Text("No categories yet. Add one in Settings.")
+        return
+    }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         categories.forEach { category ->
             val isSelected = category.id == selectedCategory?.id

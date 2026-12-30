@@ -9,19 +9,17 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.ktx.snapshots
 import com.shjman.polygon2.BuildConfig
 import com.shjman.polygon2.data.Category
-import com.shjman.polygon2.data.CategoryRemote
-import com.shjman.polygon2.data.LOCALE_DATE_TIME_FORMATTER
 import com.shjman.polygon2.data.Spending
-import com.shjman.polygon2.data.SpendingRemote
 import com.shjman.polygon2.data.TrustedUser
-import com.shjman.polygon2.data.convertDateStringToLocalDateTime
+import com.shjman.polygon2.data.UNKNOWN_CATEGORY_ID
 import com.shjman.polygon2.data.toCategory
+import com.shjman.polygon2.data.toDateString
 import com.shjman.polygon2.data.toSpending
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 import java.util.UUID
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -39,8 +37,8 @@ class SpentRepositoryImpl(
 
     companion object {
         private const val COLLECTION_ENTRY_POINT = "entry_point"
-        private const val COLLECTION_CATEGORIES = "categories"
-        private const val COLLECTION_SPENDINGS = "spendings"
+        private const val COLLECTION_CATEGORIES = "categories_v2"
+        private const val COLLECTION_SPENDINGS = "spendings_v2"
         private const val COLLECTION_TRUSTED_EMAILS = "trusted_emails"
         private val POPULAR_CATEGORY_ID = stringPreferencesKey("POPULAR_CATEGORY_ID")
         private val SHARED_DOCUMENT_PATH = stringPreferencesKey("DOCUMENT_PATH")
@@ -64,14 +62,12 @@ class SpentRepositoryImpl(
         .get()
         .await()
         .documents
-        .mapNotNull { it.toObject(CategoryRemote::class.java) }
         .map { it.toCategory() }
 
     override suspend fun getCategoriesFlow(): Flow<List<Category>> = getEntryPoint()
         .collection(COLLECTION_CATEGORIES)
         .snapshots()
-        .map { it.toObjects(CategoryRemote::class.java) }
-        .map { it.map { categoryRemote -> categoryRemote.toCategory() } }
+        .map { snapshot -> snapshot.documents.map { it.toCategory() } }
 
     override fun getCurrentUserData(): FirebaseUser =
         firebaseAuth.currentUser ?: throw Exception("firebaseAuth.currentUser == null")
@@ -93,19 +89,14 @@ class SpentRepositoryImpl(
             .document(documentPath)
     }
 
-    override suspend fun getPopularCategory(): Category {
-        val popularCategoryID = dataStore.data.first()[POPULAR_CATEGORY_ID]
-        return getCategories().firstOrNull { it.id == popularCategoryID } ?: Category.empty()
-    }
+    override suspend fun getPopularCategoryID(): String? = dataStore.data.first()[POPULAR_CATEGORY_ID]
 
-    override suspend fun getSpending(localDateTime: LocalDateTime): Spending? = getEntryPoint()
+    override suspend fun getSpending(id: String): Spending? = getEntryPoint()
         .collection(COLLECTION_SPENDINGS)
+        .document(id)
         .get()
         .await()
-        .documents
-        .mapNotNull { it.toObject(SpendingRemote::class.java) }
-        .firstOrNull { localDateTime.isEqual(convertDateStringToLocalDateTime(it.date)) }
-        ?.toSpending(getCategories())
+        .toSpending(getCategories())
 
     override suspend fun getSpendings(): List<Spending> {
         val categories = getCategories()
@@ -114,16 +105,14 @@ class SpentRepositoryImpl(
             .get()
             .await()
             .documents
-            .mapNotNull { it.toObject(SpendingRemote::class.java) }
-            .map { it.toSpending(categories) }
+            .mapNotNull { it.toSpending(categories) }
     }
 
     override suspend fun getSpendingsFlow(): Flow<List<Spending>> = getEntryPoint()
         .collection(COLLECTION_SPENDINGS)
         .snapshots()
-        .map { it.toObjects(SpendingRemote::class.java) }
-        .map { it to getCategories() }
-        .map { (spendingRemote, categories) -> spendingRemote.map { it.toSpending(categories) } }
+        .map { it.documents to getCategories() }
+        .map { (documents, categories) -> documents.mapNotNull { it.toSpending(categories) } }
 
     override suspend fun getTrustedUsers(): Flow<List<TrustedUser>> {
         delay(BuildConfig.testDelayDuration)
@@ -155,14 +144,13 @@ class SpentRepositoryImpl(
     }
 
     override suspend fun saveCategory(category: Category) {
-        val newData = mutableMapOf<String, String>()
-        val id = category.id
-        newData["id"] = id
+        val newData = mutableMapOf<String, Any>()
         newData["name"] = category.name
+        newData["archived"] = category.archived
 
         getEntryPoint()
             .collection(COLLECTION_CATEGORIES)
-            .document(id)
+            .document(category.id)
             .set(newData)
             .await()
     }
@@ -177,21 +165,16 @@ class SpentRepositoryImpl(
     override suspend fun saveSpending(category: Category, note: String, spentAmount: Int) {
         delay(BuildConfig.testDelayDuration)
         val newData = mutableMapOf<String, Any>()
-        val formatter = DateTimeFormatter.ofPattern(LOCALE_DATE_TIME_FORMATTER)
-        val currentLocalDateTime = LocalDateTime.now()
-        val currentDateTimeString = currentLocalDateTime.format(formatter)
-        val uuid = currentDateTimeString + UUID.randomUUID()
-        newData["uuid"] = uuid
-        newData["date"] = currentDateTimeString
-        newData["spentAmount"] = spentAmount
+        val id = UUID.randomUUID().toString()
+        newData["date"] = LocalDateTime.now().toDateString()
+        newData["amount"] = spentAmount
         newData["categoryID"] = category.id
-//        newData["currency"] = "zl"
         newData["note"] = note
         Timber.d("newData == $newData")
 
         getEntryPoint()
             .collection(COLLECTION_SPENDINGS)
-            .document(uuid)
+            .document(id)
             .set(newData)
             .await()
     }
@@ -221,16 +204,17 @@ class SpentRepositoryImpl(
 
     override suspend fun updateSpending(spending: Spending, showSpendingUpdated: MutableSharedFlow<Unit>) {
         val newData = mutableMapOf<String, Any>()
-        newData["uuid"] = spending.uuid
-        newData["date"] = spending.date.format(DateTimeFormatter.ofPattern(LOCALE_DATE_TIME_FORMATTER))
-        newData["spentAmount"] = spending.spentAmount
-        newData["categoryID"] = spending.category.id
+        newData["date"] = spending.date.toDateString()
+        newData["amount"] = spending.spentAmount
         newData["note"] = spending.note
+        // unknown не пишем: иначе правка заметки затрёт исходную ссылку на категорию
+        if (spending.category.id != UNKNOWN_CATEGORY_ID) newData["categoryID"] = spending.category.id
 
+        // merge: поля, которых приложение не знает, не стираются
         getEntryPoint()
             .collection(COLLECTION_SPENDINGS)
             .document(spending.uuid)
-            .set(newData)
+            .set(newData, SetOptions.merge())
             .await()
         showSpendingUpdated.emit(Unit)
     }

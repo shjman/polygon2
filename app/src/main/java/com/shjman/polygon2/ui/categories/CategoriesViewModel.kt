@@ -21,7 +21,7 @@ class CategoriesViewModel(private val spentRepository: SpentRepository, logRepos
         launchCatching {
             delay(BuildConfig.testDelayDuration)
             spentRepository.getCategoriesFlow()
-                .collect { _categories.value = it.minus(Category.empty()) }
+                .collect { _categories.value = it.filter { category -> !category.archived } }
         }
     }
 

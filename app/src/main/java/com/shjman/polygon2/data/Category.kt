@@ -1,17 +1,24 @@
 package com.shjman.polygon2.data
 
-data class CategoryRemote(val id: String? = null, val name: String? = null)
+import com.google.firebase.firestore.DocumentSnapshot
 
-data class Category(val id: String, val name: String = "") {
+/** id прежней «empty category»: старые расходы без категории ссылаются на него */
+const val UNKNOWN_CATEGORY_ID = "id of the empty category"
+private const val UNKNOWN_CATEGORY_NAME = "unknown"
+
+/** archived — удалённая: в выборе не показывается, расходы в истории остаются под её названием */
+data class Category(val id: String, val name: String = "", val archived: Boolean = false) {
     companion object {
-        fun empty() = Category(
-            id = "id of the empty category",
-            name = "empty category",
+        /** для расходов, чья категория не найдена; документа в базе у неё нет */
+        fun unknown() = Category(
+            id = UNKNOWN_CATEGORY_ID,
+            name = UNKNOWN_CATEGORY_NAME,
         )
     }
 }
 
-fun CategoryRemote.toCategory() = Category(
-    id = this.id ?: Category.empty().id,
-    name = this.name ?: Category.empty().name,
+fun DocumentSnapshot.toCategory() = Category(
+    id = id,
+    name = get("name") as? String ?: UNKNOWN_CATEGORY_NAME,
+    archived = get("archived") as? Boolean ?: false,
 )

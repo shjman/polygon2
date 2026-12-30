@@ -64,7 +64,7 @@ private val TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EditSpendingScreen(localDateTimeSpending: LocalDateTime, popBackStack: () -> Unit) {
+fun EditSpendingScreen(spendingID: String, popBackStack: () -> Unit) {
     val viewModel = koinViewModel<EditSpendingViewModel>()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val spending by viewModel.spending.collectAsStateWithLifecycle()
@@ -75,7 +75,7 @@ fun EditSpendingScreen(localDateTimeSpending: LocalDateTime, popBackStack: () ->
     }
     LaunchedEffect(Unit) {
         // не перечитываем, если уже загружено: иначе пропадут несохранённые правки
-        if (viewModel.spending.value == null) viewModel.loadSpending(localDateTimeSpending)
+        if (viewModel.spending.value == null) viewModel.loadSpending(spendingID)
     }
 
     Column(modifier = Modifier.fillMaxSize()) {

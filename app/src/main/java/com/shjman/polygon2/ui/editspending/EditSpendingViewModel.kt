@@ -6,7 +6,6 @@ import com.shjman.polygon2.data.Spending
 import com.shjman.polygon2.repository.LogRepository
 import com.shjman.polygon2.repository.SpentRepository
 import com.shjman.polygon2.ui.BaseViewModel
-import java.time.LocalDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -64,19 +63,17 @@ class EditSpendingViewModel(private val spentRepository: SpentRepository, logRep
         }
     }
 
-    suspend fun loadSpending(localDateTime: LocalDateTime) {
+    suspend fun loadSpending(spendingID: String) {
         launchCatching {
             _isLoading.value = true
             awaitAll(
                 async {
                     delay(DELAY_DURATION)
-                    _spending.value = spentRepository.getSpending(
-                        localDateTime,
-                    )
+                    _spending.value = spentRepository.getSpending(spendingID)
                 },
                 async {
                     delay(DELAY_DURATION)
-                    _categories.value = spentRepository.getCategories()
+                    _categories.value = spentRepository.getCategories().filter { !it.archived }
                 },
             )
             _isLoading.value = false

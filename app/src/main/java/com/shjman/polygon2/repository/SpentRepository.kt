@@ -4,19 +4,22 @@ import com.google.firebase.auth.FirebaseUser
 import com.shjman.polygon2.data.Category
 import com.shjman.polygon2.data.Spending
 import com.shjman.polygon2.data.TrustedUser
-import java.time.LocalDateTime
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 
 interface SpentRepository {
     suspend fun addTrustedUser(trustedUserEmail: String)
     fun checkIsUserSignIn(): Boolean
+
+    /** все категории, включая archived: они нужны для истории, из выбора их убирают экраны */
     suspend fun getCategories(): List<Category>
+
+    /** как getCategories(), вместе с archived */
     suspend fun getCategoriesFlow(): Flow<List<Category>>
     fun getCurrentUserData(): FirebaseUser?
     suspend fun getDocumentPath(): String
-    suspend fun getPopularCategory(): Category
-    suspend fun getSpending(localDateTime: LocalDateTime): Spending?
+    suspend fun getPopularCategoryID(): String?
+    suspend fun getSpending(id: String): Spending?
 
     suspend fun getSpendings(): List<Spending>
     suspend fun getSpendingsFlow(): Flow<List<Spending>>

@@ -17,6 +17,16 @@ service cloud.firestore {
         || exists(/databases/$(database)/documents/entry_point/$(document_user_uid)/trusted_emails/$(request.auth.token.email));
     }
 
+    match /entry_point/{document_user_uid}/spendings_v2/{document=**} {
+      allow read, write: if document_user_uid == request.auth.uid
+        || exists(/databases/$(database)/documents/entry_point/$(document_user_uid)/trusted_emails/$(request.auth.token.email));
+    }
+
+    match /entry_point/{document_user_uid}/categories_v2/{document=**} {
+      allow read, write: if document_user_uid == request.auth.uid
+        || exists(/databases/$(database)/documents/entry_point/$(document_user_uid)/trusted_emails/$(request.auth.token.email));
+    }
+
     match /entry_point/{document_user_uid}/trusted_emails/{document=**} {
       allow read, write: if document_user_uid == request.auth.uid;
     }

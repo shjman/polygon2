@@ -119,3 +119,10 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }
+
+// release читает только коллекции v2, а в боевой базе их ещё нет: снять при переезде (см. CLAUDE.md)
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    doFirst {
+        throw GradleException("release заблокирован до переезда боевой базы на v2, см. CLAUDE.md")
+    }
+}

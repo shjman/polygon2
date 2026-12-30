@@ -85,7 +85,7 @@ private fun CategoriesScreenContent(
 
     if (isAdding) {
         // переименовать и удалить категорию нельзя, поэтому дубли не пропускаем
-        val takenNames = (categories.orEmpty() + Category.empty()).map { it.name.trim().lowercase() }
+        val takenNames = (categories.orEmpty() + Category.unknown()).map { it.name.trim().lowercase() }
         TextInputDialog(
             title = "New category",
             label = "Name",

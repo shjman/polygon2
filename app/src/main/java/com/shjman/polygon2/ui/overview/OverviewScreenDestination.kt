@@ -43,12 +43,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shjman.polygon2.data.Spending
-import java.time.LocalDateTime
 import java.time.YearMonth
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
-fun OverviewScreenDestination(onEditSpendingClicked: (LocalDateTime) -> Unit) {
+fun OverviewScreenDestination(onEditSpendingClicked: (String) -> Unit) {
     val viewModel: OverviewViewModel = koinViewModel()
     val spendings by viewModel.spendingsFlow.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
@@ -65,7 +64,7 @@ fun OverviewScreenDestination(onEditSpendingClicked: (LocalDateTime) -> Unit) {
 @Composable
 private fun OverviewScreenContent(
     spendings: List<Spending>?,
-    onEditSpendingClicked: (LocalDateTime) -> Unit,
+    onEditSpendingClicked: (String) -> Unit,
     onRemoveSpendingClicked: (String) -> Unit,
 ) {
     var isComparing by rememberSaveable { mutableStateOf(false) }
@@ -136,7 +135,7 @@ private fun MonthView(
     spendings: List<Spending>,
     month: YearMonth,
     onMonthChanged: (YearMonth) -> Unit,
-    onEditSpendingClicked: (LocalDateTime) -> Unit,
+    onEditSpendingClicked: (String) -> Unit,
     onRemoveSpendingClicked: (Spending) -> Unit,
 ) {
     val byMonth = remember(spendings) { spendings.groupBy { YearMonth.from(it.date) } }
@@ -212,7 +211,7 @@ private fun MonthView(
                         if (index > 0) HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                         SpendingItem(
                             spending = spending,
-                            onEditClicked = { onEditSpendingClicked(spending.date) },
+                            onEditClicked = { onEditSpendingClicked(spending.uuid) },
                             onRemoveClicked = { onRemoveSpendingClicked(spending) },
                         )
                     }

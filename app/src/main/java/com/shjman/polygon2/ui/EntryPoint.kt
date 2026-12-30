@@ -42,8 +42,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.shjman.polygon2.BuildConfig
-import com.shjman.polygon2.data.LOCALE_DATE_TIME_FORMATTER
-import com.shjman.polygon2.data.convertDateStringToLocalDateTime
 import com.shjman.polygon2.ui.categories.CategoriesScreen
 import com.shjman.polygon2.ui.editspending.EditSpendingScreen
 import com.shjman.polygon2.ui.overview.OverviewScreenDestination
@@ -54,7 +52,6 @@ import com.shjman.polygon2.ui.snackbar.SnackbarManager
 import com.shjman.polygon2.ui.spent.SpentScreen
 import com.shjman.polygon2.ui.theme.Polygon2Theme
 import com.shjman.polygon2.ui.unauthorized.UnauthorizedScreen
-import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.CoroutineScope
 
 @Composable
@@ -196,12 +193,8 @@ fun NavigationGraph(appState: AppState, entryIntent: Intent) {
         }
         composable(Screens.BottomNavItem.Overview.screenRoute) {
             OverviewScreenDestination(
-                onEditSpendingClicked = { localDateTime ->
-                    // todo rework to use id of spending
-                    val localDateTimeString = localDateTime.format(
-                        DateTimeFormatter.ofPattern(LOCALE_DATE_TIME_FORMATTER),
-                    )
-                    appState.navHostController.navigate(Screens.EditSpending.screenRoute + "/$localDateTimeString") {
+                onEditSpendingClicked = { spendingID ->
+                    appState.navHostController.navigate(Screens.EditSpending.screenRoute + "/$spendingID") {
                         launchSingleTop = true
                         restoreState = true
                     }
@@ -236,13 +229,12 @@ fun NavigationGraph(appState: AppState, entryIntent: Intent) {
             )
         }
         composable(
-            route = Screens.EditSpending.screenRoute + "/{localDateTimeString}",
-            arguments = listOf(navArgument("localDateTimeString") { type = NavType.StringType }),
+            route = Screens.EditSpending.screenRoute + "/{spendingID}",
+            arguments = listOf(navArgument("spendingID") { type = NavType.StringType }),
         ) { backStackEntry ->
-            val localDateTimeString = backStackEntry.arguments?.getString("localDateTimeString")
-            localDateTimeString?.let {
+            backStackEntry.arguments?.getString("spendingID")?.let {
                 EditSpendingScreen(
-                    localDateTimeSpending = convertDateStringToLocalDateTime(it),
+                    spendingID = it,
                     popBackStack = { appState.navHostController.popBackStack() },
                 )
             }
