@@ -1,325 +1,322 @@
 package com.shjman.polygon2.ui.edit_spending
 
-import android.app.DatePickerDialog
-import android.app.TimePickerDialog
-import android.content.Context
-import android.widget.DatePicker
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusManager
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shjman.polygon2.data.Category
-import com.shjman.polygon2.data.LOCALE_DATE_TIME_FORMATTER
 import com.shjman.polygon2.data.Spending
-import com.shjman.polygon2.ui.AppState
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
+import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
+private const val MAX_AMOUNT_LENGTH = 8
+private val DATE_FORMATTER = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH)
+private val TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditSpendingScreen(
-    appState: AppState,
-    isDropdownMenuExpanded: MutableState<Boolean> = remember { mutableStateOf(false) },
-    isLoading: MutableState<Boolean> = remember { mutableStateOf(true) },
     localDateTimeSpending: LocalDateTime,
-    spendingState: MutableState<Spending?> = remember { mutableStateOf(null) },
-    categories: MutableState<List<Category>?> = remember { mutableStateOf(null) },
+    popBackStack: () -> Unit,
 ) {
-    val scope: CoroutineScope = rememberCoroutineScope()
-    val focusManager: FocusManager = LocalFocusManager.current
-    val navigatePopBackClicked: () -> Unit = remember { { appState.navHostController.popBackStack() } }
-    val snackbarHostState = remember { appState.snackbarHostState }
     val viewModel = koinViewModel<EditSpendingViewModel>()
+    val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+    val spending by viewModel.spending.collectAsStateWithLifecycle()
+    val categories by viewModel.categories.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
-        viewModel.loadSpending(localDateTimeSpending)
-        viewModel.isLoading
-            .onEach { isLoading.value = it }
-            .launchIn(scope)
-        viewModel.spending
-            .onEach { spendingState.value = it }
-            .launchIn(scope)
-        viewModel.categories
-            .onEach { categories.value = it }
-            .launchIn(scope)
-        viewModel.showSpendingUpdated
-            .onEach {
-                scope.launch {
-                    val snackbarResult = snackbarHostState.showSnackbar(
-                        message = "Spending updated. You will be moved back",
-                        actionLabel = "OK.Go"
-                    )
-                    when (snackbarResult) {
-                        SnackbarResult.Dismissed -> navigatePopBackClicked()
-                        SnackbarResult.ActionPerformed -> navigatePopBackClicked()
-                    }
-                }
-            }
-            .launchIn(scope)
+        viewModel.showSpendingUpdated.collect { popBackStack() }
     }
+    LaunchedEffect(Unit) {
+        // не перечитываем, если уже загружено: иначе пропадут несохранённые правки
+        if (viewModel.spending.value == null) viewModel.loadSpending(localDateTimeSpending)
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        TopAppBar(
+            title = { Text("Edit spending") },
+            navigationIcon = {
+                IconButton(onClick = popBackStack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                }
+            },
+        )
+        val loadedSpending = spending
+        when {
+            isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+
+            loadedSpending == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("Could not load the spending")
+            }
+
+            else -> EditSpendingForm(
+                spending = loadedSpending,
+                categories = categories.orEmpty(),
+                viewModel = viewModel,
+            )
+        }
+    }
+}
+
+@Composable
+private fun EditSpendingForm(
+    spending: Spending,
+    categories: List<Category>,
+    viewModel: EditSpendingViewModel,
+) {
+    val focusManager = LocalFocusManager.current
+    val date = spending.date
+    var isDatePickerShown by rememberSaveable { mutableStateOf(false) }
+    var isTimePickerShown by rememberSaveable { mutableStateOf(false) }
+
+    if (isDatePickerShown) {
+        SpendingDatePicker(
+            date = date.toLocalDate(),
+            onDismiss = { isDatePickerShown = false },
+            onDateSelected = {
+                viewModel.onSpendingDateChanged(it.year, it.monthValue, it.dayOfMonth)
+                isDatePickerShown = false
+            },
+        )
+    }
+    if (isTimePickerShown) {
+        SpendingTimePicker(
+            time = date,
+            onDismiss = { isTimePickerShown = false },
+            onTimeSelected = { hour, minute ->
+                viewModel.onSpendingTimeChanged(hour, minute)
+                isTimePickerShown = false
+            },
+        )
+    }
+
     Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .fillMaxHeight()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        val spending = spendingState.value
-        when {
-            isLoading.value -> CircularProgressIndicator(color = Color.Green)
-            spending == null -> Text(text = "error loading data")
-            else -> {
-                DateRowView(
-                    date = spending.date,
-                    editSpendingViewModel = viewModel,
-                )
-                AmountRowView(
-                    amountSpent = spending.spentAmount,
-                    editSpendingViewModel = viewModel,
-                )
-                NoteRowView(
-                    note = spending.note,
-                    editSpendingViewModel = viewModel,
-                )
-                InputCategoryView(
-                    categories = categories.value,
-                    selectedCategory = spending.category,
-                    isDropdownMenuExpanded = isDropdownMenuExpanded,
-                    onDropdownMenuItemClicked = {
-                        viewModel.onSelectedCategoryChanged(it)
-                        isDropdownMenuExpanded.value = false
-                    }
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Button(
-                        onClick = { navigatePopBackClicked() },
-                        modifier = Modifier
-                            .align(alignment = Alignment.CenterVertically)
-                            .weight(0.5f)
-                            .padding(8.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray)
-                    ) {
-                        Text(
-                            text = "Cancel",
-                            color = Color.White,
-                        )
-                    }
-                    Button(
-                        onClick = {
-                            focusManager.clearFocus()
-                            viewModel.onSaveButtonClicked()
-                        },
-                        modifier = Modifier
-                            .align(alignment = Alignment.CenterVertically)
-                            .weight(0.5f)
-                            .padding(8.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.Gray)
-                    ) {
-                        Text(text = "Save")
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun NoteRowView(
-    note: String?,
-    editSpendingViewModel: EditSpendingViewModel,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Text(
-            text = "note == ",
-            modifier = Modifier
-                .align(alignment = Alignment.CenterVertically)
-                .weight(0.3f),
-        )
-        TextField(
-            modifier = Modifier.weight(0.7f),
-            value = note ?: "",
-            onValueChange = { editSpendingViewModel.onNoteChanged(it) },
-            placeholder = { Text("enter note") },
-        )
-    }
-}
-
-@Composable
-fun AmountRowView(
-    amountSpent: Int?,
-    editSpendingViewModel: EditSpendingViewModel,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Text(
-            text = "amount == ",
-            modifier = Modifier
-                .align(alignment = Alignment.CenterVertically)
-                .weight(0.3f),
-        )
-        TextField(
-            modifier = Modifier.weight(0.7f),
-            value = amountSpent?.toString() ?: "",
-            onValueChange = { editSpendingViewModel.onSpentAmountChanged(calculateLimitAmount(it) ?: 0) },
+        OutlinedTextField(
+            modifier = Modifier.fillMaxWidth(),
+            value = if (spending.spentAmount == 0) "" else spending.spentAmount.toString(),
+            onValueChange = { text ->
+                // только цифры: запятая или точка не должны стирать сумму
+                val digits = text.filter { it.isDigit() }.take(MAX_AMOUNT_LENGTH)
+                viewModel.onSpentAmountChanged(digits.toIntOrNull() ?: 0)
+            },
+            label = { Text("Amount") },
+            suffix = { Text("zł") },
+            textStyle = MaterialTheme.typography.headlineMedium,
+            singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            placeholder = { Text("enter the amount spent") }
         )
-    }
-}
-
-@Composable
-fun DateRowView(
-    date: LocalDateTime?,
-    editSpendingViewModel: EditSpendingViewModel,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Text(
-            text = "date == ",
-            modifier = Modifier
-                .align(alignment = Alignment.CenterVertically)
-                .weight(0.3f),
+        CategoryField(
+            categories = categories,
+            selectedCategory = spending.category,
+            onCategorySelected = viewModel::onSelectedCategoryChanged,
         )
-        val context = LocalContext.current
+        OutlinedTextField(
+            modifier = Modifier.fillMaxWidth(),
+            value = spending.note,
+            onValueChange = viewModel::onNoteChanged,
+            label = { Text("Note") },
+            maxLines = 4,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PickerField(
+                modifier = Modifier.weight(2f),
+                label = "Date",
+                value = date.format(DATE_FORMATTER),
+                onClick = {
+                    focusManager.clearFocus()
+                    isDatePickerShown = true
+                },
+            )
+            PickerField(
+                modifier = Modifier.weight(1f),
+                label = "Time",
+                value = date.format(TIME_FORMATTER),
+                onClick = {
+                    focusManager.clearFocus()
+                    isTimePickerShown = true
+                },
+            )
+        }
         Button(
-            modifier = Modifier.weight(0.7f),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
+                .height(52.dp),
+            enabled = spending.spentAmount > 0,
             onClick = {
-                getDatePickerDialog(context, editSpendingViewModel, date)?.show()
-                getTimePickerDialog(context, editSpendingViewModel, date)?.show()
+                focusManager.clearFocus()
+                viewModel.onSaveButtonClicked()
             },
         ) {
-            Text(text = date?.format(DateTimeFormatter.ofPattern(LOCALE_DATE_TIME_FORMATTER)) ?: "")
+            Text("Save")
         }
     }
 }
 
-
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun InputCategoryView(
-    categories: List<Category>?,
+private fun CategoryField(
+    categories: List<Category>,
     selectedCategory: Category,
-    isDropdownMenuExpanded: MutableState<Boolean>,
-    onDropdownMenuItemClicked: (Category) -> Unit,
+    onCategorySelected: (Category) -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .padding(8.dp)
-            .clickable { isDropdownMenuExpanded.value = !isDropdownMenuExpanded.value }
-            .wrapContentSize(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
+    var isExpanded by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(
+        expanded = isExpanded,
+        onExpandedChange = { isExpanded = it },
     ) {
-        Text(
-            text = "category:",
-            modifier = Modifier.padding(4.dp),
+        OutlinedTextField(
+            modifier = Modifier
+                .fillMaxWidth()
+                .menuAnchor(),
+            value = selectedCategory.name,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text("Category") },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = isExpanded) },
         )
-        when {
-            categories.isNullOrEmpty() -> {
-                Text(
-                    text = "error loading data",
-                    modifier = Modifier.padding(4.dp),
+        ExposedDropdownMenu(
+            expanded = isExpanded,
+            onDismissRequest = { isExpanded = false },
+        ) {
+            categories.forEach { category ->
+                DropdownMenuItem(
+                    text = { Text(category.name) },
+                    onClick = {
+                        onCategorySelected(category)
+                        isExpanded = false
+                    },
                 )
-            }
-            else -> {
-                Text(
-                    text = selectedCategory.name,
-                    modifier = Modifier.padding(4.dp),
-                )
-                Icon(
-                    imageVector = Icons.Filled.ArrowDropDown,
-                    contentDescription = Icons.Filled.ArrowDropDown.toString(),
-                )
-                DropdownMenu(
-                    expanded = isDropdownMenuExpanded.value,
-                    onDismissRequest = { isDropdownMenuExpanded.value = false },
-                ) {
-                    categories.forEach { category ->
-                        DropdownMenuItem(
-                            onClick = { onDropdownMenuItemClicked(category) },
-                            text = {
-                                val isSelected = category == selectedCategory
-                                val style = if (isSelected) {
-                                    MaterialTheme.typography.bodyMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.secondary
-                                    )
-                                } else {
-                                    MaterialTheme.typography.bodyMedium.copy(
-                                        fontWeight = FontWeight.Normal,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                                Text(text = category.name, style = style)
-                            },
-                        )
-                    }
-                }
             }
         }
     }
 }
 
-fun getDatePickerDialog(
-    context: Context,
-    editSpendingViewModel: EditSpendingViewModel,
-    localDateTime: LocalDateTime?,
-): DatePickerDialog? {
-    return localDateTime?.let {
-        DatePickerDialog(
-            context,
-            { _: DatePicker, year: Int, month: Int, dayOfMonth: Int ->
-                editSpendingViewModel.onSpendingDateChanged(year, month + 1, dayOfMonth)
-            },
-            it.year,
-            it.monthValue - 1,
-            it.dayOfMonth,
-        )
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SpendingDatePicker(
+    date: LocalDate,
+    onDismiss: () -> Unit,
+    onDateSelected: (LocalDate) -> Unit,
+) {
+    // DatePicker считает дни в UTC, поэтому переводим туда и обратно без часового пояса устройства
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = date.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli(),
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    state.selectedDateMillis?.let {
+                        onDateSelected(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())
+                    }
+                },
+            ) { Text("OK") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    ) {
+        DatePicker(state = state)
     }
 }
 
-fun getTimePickerDialog(
-    context: Context,
-    editSpendingViewModel: EditSpendingViewModel,
-    localDateTime: LocalDateTime?,
-): TimePickerDialog? {
-    return localDateTime?.let {
-        TimePickerDialog(
-            context,
-            { _, newHour: Int, newMinute: Int ->
-                editSpendingViewModel.onSpendingTimeChanged(newHour, newMinute)
-            },
-            it.hour,
-            it.minute,
-            true,
-        )
-    }
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SpendingTimePicker(
+    time: LocalDateTime,
+    onDismiss: () -> Unit,
+    onTimeSelected: (hour: Int, minute: Int) -> Unit,
+) {
+    val state = rememberTimePickerState(initialHour = time.hour, initialMinute = time.minute, is24Hour = true)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = { onTimeSelected(state.hour, state.minute) }) { Text("OK") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        text = { TimePicker(state = state) },
+    )
 }
 
-fun calculateLimitAmount(text: String): Int? {
-    val maxIntAmount = 99999999 // todo fix it
-    val amountLengthLimit = 9
-    return if (text.length >= amountLengthLimit) maxIntAmount else text.toIntOrNull()
+/** поле только для чтения: по нажатию открывается диалог выбора */
+@Composable
+private fun PickerField(
+    label: String,
+    value: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier) {
+        OutlinedTextField(
+            modifier = Modifier.fillMaxWidth(),
+            value = value,
+            onValueChange = {},
+            readOnly = true,
+            singleLine = true,
+            label = { Text(label) },
+        )
+        // само поле забирает нажатия, поэтому перекрываем его
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clickable(onClick = onClick),
+        )
+    }
 }

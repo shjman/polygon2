@@ -1,8 +1,5 @@
 package com.shjman.polygon2.ui.overview
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import com.shjman.polygon2.BuildConfig
 import com.shjman.polygon2.data.Spending
@@ -24,22 +21,16 @@ class OverviewViewModel(
     logRepository: LogRepository,
 ) : BaseViewModel(logRepository) {
 
-    var isLoading by mutableStateOf(false)
-        private set
-
     private val _spendingsFlow: MutableStateFlow<List<Spending>?> = MutableStateFlow(null)
     val spendingsFlow: StateFlow<List<Spending>?> = _spendingsFlow
 
     fun onRemoveSpendingClicked(uuid: String) {
         launchCatching {
-            isLoading = true
-            delay(5000)
             withContext(Dispatchers.IO) {
                 spentRepository.removeSpending(
                     uuid = uuid,
                 )
             }
-            isLoading = false
         }
     }
 

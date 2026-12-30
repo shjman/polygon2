@@ -103,7 +103,7 @@ dependencies {
     implementation 'com.google.firebase:firebase-crashlytics-ktx'
 
     /* consistency */
-    implementation "androidx.datastore:datastore-preferences:1.1.0"
+    implementation "androidx.datastore:datastore-preferences:1.1.7"
 
     /* tests */
     testImplementation 'junit:junit:4.13.2'

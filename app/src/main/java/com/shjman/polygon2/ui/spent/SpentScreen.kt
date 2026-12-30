@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.shjman.polygon2.data.Category
 import com.shjman.polygon2.ui.rememberIsKeyboardVisible
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -191,6 +192,9 @@ fun InputCategoryView(
     }
 }
 
+private const val KEYBOARD_OPEN_ATTEMPTS = 10
+private const val KEYBOARD_RETRY_DELAY_MS = 200L
+
 @Composable
 fun InputAmountSpendView(
     isLoadingUI: MutableState<Boolean>,
@@ -202,12 +206,18 @@ fun InputAmountSpendView(
     val focusRequester = remember { FocusRequester() }
     val windowInfo = LocalWindowInfo.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    val isKeyboardVisible by rememberIsKeyboardVisible()
     LaunchedEffect(Unit) {
         if (!shouldOpenKeyboard) return@LaunchedEffect
         // при холодном старте окно ещё без фокуса, и клавиатура не откроется
         snapshotFlow { windowInfo.isWindowFocused }.first { it }
-        focusRequester.requestFocus()
-        keyboardController?.show()
+        // при медленном старте первый запрос теряется, поэтому повторяем, пока клавиатура не появится
+        for (attempt in 1..KEYBOARD_OPEN_ATTEMPTS) {
+            focusRequester.requestFocus()
+            keyboardController?.show()
+            delay(KEYBOARD_RETRY_DELAY_MS)
+            if (isKeyboardVisible) break
+        }
         onKeyboardOpened()
     }
     TextField(

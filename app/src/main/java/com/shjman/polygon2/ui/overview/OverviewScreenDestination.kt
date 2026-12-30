@@ -1,7 +1,7 @@
 package com.shjman.polygon2.ui.overview
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,298 +11,272 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Switch
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.shjman.polygon2.R
-import com.shjman.polygon2.data.Category
-import com.shjman.polygon2.data.LOCALE_DATE_TIME_FORMATTER
 import com.shjman.polygon2.data.Spending
 import org.koin.androidx.compose.koinViewModel
-import timber.log.Timber
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
+import java.time.YearMonth
 
 @Composable
 fun OverviewScreenDestination(
     onEditSpendingClicked: (LocalDateTime) -> Unit,
 ) {
     val viewModel: OverviewViewModel = koinViewModel()
-    val allSpending = viewModel.spendingsFlow.collectAsStateWithLifecycle()
-    val isLoading = viewModel.isLoading
+    val spendings by viewModel.spendingsFlow.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
         viewModel.startObserveSpendings()
     }
-    val onSpendingClicked = remember { { spending: Spending -> Timber.d("clicked on == $spending") } } //todo move actions to viewmodel
-    val onSpendingLongClicked = remember {
-        { spending: Spending, isDropdownMenuExpanded: MutableState<Boolean> ->
-            Timber.d("clicked long on  == $spending")
-            isDropdownMenuExpanded.value = !isDropdownMenuExpanded.value
-        }
-    }
-    var overviewType by remember { mutableStateOf(OverviewType.STANDARD) } // isMonthlyComparison: Boolean -> can be simplified
-    val onMonthlyComparisonTypeChanged = remember { { _: Boolean -> overviewType = overviewType.switch() } }
     OverviewScreenContent(
-        isLoading = isLoading,
-        allSpending = allSpending,
-        overviewType = overviewType,
-        onSpendingClicked = onSpendingClicked,
-        onSpendingLongClicked = onSpendingLongClicked,
+        spendings = spendings,
         onEditSpendingClicked = onEditSpendingClicked,
         onRemoveSpendingClicked = viewModel::onRemoveSpendingClicked,
-        onMonthlyComparisonTypeChanged = onMonthlyComparisonTypeChanged,
     )
-}
-
-@Composable
-private fun OverviewScreenContent(
-    isLoading: Boolean,
-    allSpending: State<List<Spending>?>,
-    overviewType: OverviewType,
-    onMonthlyComparisonTypeChanged: (Boolean) -> Unit,
-    onSpendingClicked: (Spending) -> Unit,
-    onSpendingLongClicked: (Spending, MutableState<Boolean>) -> Unit,
-    onEditSpendingClicked: (LocalDateTime) -> Unit,
-    onRemoveSpendingClicked: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier,
-    ) {
-        TopBar(
-            overviewType = overviewType,
-            onMonthlyComparisonTypeChanged = onMonthlyComparisonTypeChanged
-        )
-        if (isLoading) {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                CircularProgressIndicator(color = Color.Green)
-            }
-        } else {
-            val allSpendingValue = allSpending.value
-            when {
-                allSpendingValue == null -> Text(text = "is loading...")
-                allSpendingValue.isEmpty() -> Text(text = "no data / empty")
-                else -> {
-                    LazyColumn {
-                        val beginOfCurrentMonth = LocalDateTime.now().beginOfCurrentMonth()
-                        val allSpendingValueFilteredByLastMonth = allSpendingValue.filter { it.date.isAfter(beginOfCurrentMonth) }
-                        item { SummaryOfMonth(beginOfCurrentMonth, allSpendingValueFilteredByLastMonth) }
-                        if (overviewType == OverviewType.STANDARD) {
-                            allSpendingValue.onEach {
-                                item(key = it.uuid) {
-                                    SpendingItem(
-                                        spending = it,
-                                        onSpendingClicked = onSpendingClicked,
-                                        onSpendingLongClicked = onSpendingLongClicked,
-                                        onEditSpendingClicked = onEditSpendingClicked,
-                                        onRemoveSpendingClicked = onRemoveSpendingClicked,
-                                    )
-                                }
-                            }
-                        } else {
-                            var beginOfPreviousMonth = beginOfCurrentMonth.minusMonths(1)
-                            var allSpendingMinusPreviousMonth: List<Spending> =
-                                allSpendingValue.minus(allSpendingValueFilteredByLastMonth.toSet())
-                            while (allSpendingMinusPreviousMonth.isNotEmpty()) {
-                                val beginOfMonth = beginOfPreviousMonth
-                                val allSpendingFilteredByLastMonth =
-                                    allSpendingMinusPreviousMonth.filter { it.date.isAfter(beginOfPreviousMonth) }
-                                item { SummaryOfMonth(beginOfMonth, allSpendingFilteredByLastMonth) }
-                                beginOfPreviousMonth = beginOfPreviousMonth.minusMonths(1)
-                                allSpendingMinusPreviousMonth = allSpendingMinusPreviousMonth.minus(allSpendingFilteredByLastMonth.toSet())
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TopBar(
-    overviewType: OverviewType,
-    onMonthlyComparisonTypeChanged: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
+private fun OverviewScreenContent(
+    spendings: List<Spending>?,
+    onEditSpendingClicked: (LocalDateTime) -> Unit,
+    onRemoveSpendingClicked: (String) -> Unit,
 ) {
-    var isTopAppBarDropdownMenuExpanded by remember { mutableStateOf(false) }
-    TopAppBar(
-        title = { Text(text = "Overview screen") },
-        actions = {
-            IconButton(onClick = { isTopAppBarDropdownMenuExpanded = !isTopAppBarDropdownMenuExpanded }) {
-                Icon(Icons.Default.MoreVert, "")
-            }
-            DropdownMenu(
-                expanded = isTopAppBarDropdownMenuExpanded,
-                onDismissRequest = { isTopAppBarDropdownMenuExpanded = false },
-                Modifier.background(colorResource(R.color.lightGray))
+    var isComparing by rememberSaveable { mutableStateOf(false) }
+    // YearMonth строкой, чтобы пережить уход на экран редактирования
+    var selectedMonthText by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
+    var spendingToRemove by remember { mutableStateOf<Spending?>(null) }
+
+    BackHandler(enabled = isComparing) { isComparing = false }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        TopAppBar(
+            title = { Text(if (isComparing) "Compare" else "Overview") },
+            navigationIcon = {
+                if (isComparing) {
+                    IconButton(onClick = { isComparing = false }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                }
+            },
+            actions = {
+                if (!isComparing) {
+                    TextButton(onClick = { isComparing = true }) { Text("Compare") }
+                }
+            },
+        )
+        when {
+            spendings == null -> Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
             ) {
-                DropdownMenuItem(
-                    enabled = false,
-                    onClick = {},
-                    text = {
-                        Text("Monthly comparison", color = Color.Black)
-                        Switch(
-                            checked = overviewType == OverviewType.MONTHLY_COMPARISON,
-                            onCheckedChange = onMonthlyComparisonTypeChanged
-                        )
-                    },
-                )
+                CircularProgressIndicator()
             }
-        },
-        modifier = modifier,
-    )
+
+            isComparing -> CompareMonthsView(spendings)
+
+            else -> MonthView(
+                spendings = spendings,
+                month = YearMonth.parse(selectedMonthText),
+                onMonthChanged = { selectedMonthText = it.toString() },
+                onEditSpendingClicked = onEditSpendingClicked,
+                onRemoveSpendingClicked = { spendingToRemove = it },
+            )
+        }
+    }
+
+    spendingToRemove?.let { spending ->
+        AlertDialog(
+            onDismissRequest = { spendingToRemove = null },
+            title = { Text("Delete spending?") },
+            text = { Text("${spending.spentAmount.formatMoney()} · ${spending.category.name}\n${spending.note}") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onRemoveSpendingClicked(spending.uuid)
+                        spendingToRemove = null
+                    },
+                ) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { spendingToRemove = null }) { Text("Cancel") }
+            },
+        )
+    }
 }
 
 @Composable
-fun SummaryOfMonth(beginOfCurrentMonth: LocalDateTime, allSpendingFilteredByMonth: List<Spending>) {
-    val date = beginOfCurrentMonth.month.toString() + "." + beginOfCurrentMonth.year.toString()
-    var amountByMonth = 0
-    allSpendingFilteredByMonth.onEach { spending -> spending.spentAmount.let { amountByMonth += it } }
-    Text(text = "amount spent $date == $amountByMonth")
-    val categories = mutableSetOf<Category>()
-    allSpendingFilteredByMonth.onEach { spending -> categories.add(spending.category) }
-    when {
-        categories.isEmpty() -> Text(text = "categories == empty")
-        else -> {
-            val amountsByCategories = StringBuffer()
-            categories
-                .sortedBy { it.name }
-                .onEach { category ->
-                    var amountByCategory = 0
-                    allSpendingFilteredByMonth
-                        .filter { it.category == category }
-                        .onEach { spending -> spending.spentAmount.let { amountByCategory += it } }
-                    if (category.name.isBlank()) {
-                        amountsByCategories.append("empty category")
+private fun MonthView(
+    spendings: List<Spending>,
+    month: YearMonth,
+    onMonthChanged: (YearMonth) -> Unit,
+    onEditSpendingClicked: (LocalDateTime) -> Unit,
+    onRemoveSpendingClicked: (Spending) -> Unit,
+) {
+    val byMonth = remember(spendings) { spendings.groupBy { YearMonth.from(it.date) } }
+    val oldest = byMonth.keys.minOrNull() ?: YearMonth.now()
+    val newest = maxOf(YearMonth.now(), byMonth.keys.maxOrNull() ?: YearMonth.now())
+    val monthSpendings = byMonth[month].orEmpty()
+    val days = monthSpendings
+        .sortedByDescending { it.date }
+        .groupBy { it.date.toLocalDate() }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            IconButton(onClick = { onMonthChanged(month.minusMonths(1)) }, enabled = month > oldest) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous month")
+            }
+            Text(text = month.title(), style = MaterialTheme.typography.titleMedium)
+            IconButton(onClick = { onMonthChanged(month.plusMonths(1)) }, enabled = month < newest) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next month")
+            }
+        }
+        Text(
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .padding(bottom = 12.dp),
+            text = monthSpendings.sumOf { it.spentAmount }.formatMoney(),
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Bold,
+        )
+        HorizontalDivider()
+        if (monthSpendings.isEmpty()) {
+            Text(
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(32.dp),
+                text = "No spendings this month",
+            )
+        } else {
+            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                days.forEach { (day, daySpendings) ->
+                    item(key = day.toString()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+                        ) {
+                            Text(
+                                modifier = Modifier.weight(1f),
+                                text = day.format(DAY_FORMATTER),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(
+                                text = daySpendings.sumOf { it.spentAmount }.formatAmount(),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                     }
-                    amountsByCategories.append("${category.name} == $amountByCategory, ")
+                    items(daySpendings, key = { it.uuid }) { spending ->
+                        SpendingItem(
+                            spending = spending,
+                            onEditClicked = { onEditSpendingClicked(spending.date) },
+                            onRemoveClicked = { onRemoveSpendingClicked(spending) },
+                        )
+                    }
                 }
-            Text(text = "$amountsByCategories")
+            }
         }
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SpendingItem(
+private fun SpendingItem(
     spending: Spending,
-    onSpendingClicked: (Spending) -> Unit,
-    onSpendingLongClicked: (Spending, MutableState<Boolean>) -> Unit,
-    isExpandedDropdownMenu: MutableState<Boolean> = remember { mutableStateOf(false) },
-    onEditSpendingClicked: (LocalDateTime) -> Unit,
-    onRemoveSpendingClicked: (String) -> Unit,
-) {//
-    Card(
-        modifier = Modifier
-            .padding(4.dp)
-            .fillMaxWidth()
-            .combinedClickable(
-//                onClick = { onSpendingClicked(spending) },
-                onClick = { onEditSpendingClicked(spending.date) }, // optional implementation
-                onLongClick = { onSpendingLongClicked(spending, isExpandedDropdownMenu) },
-                onDoubleClick = { onSpendingLongClicked(spending, isExpandedDropdownMenu) },
-            ),
-        elevation = CardDefaults.cardElevation(4.dp),
-    ) {
-        Row {
-            val dateStr = spending.date.format(DateTimeFormatter.ofPattern(LOCALE_DATE_TIME_FORMATTER))
-            Text(
-                "date = $dateStr" +
-                        "\nspentAmount = ${spending.spentAmount}" +
-                        "\ncategory = ${spending.category.name}" +
-                        "\nnote = ${spending.note}"
-            )
-        }
+    onEditClicked: () -> Unit,
+    onRemoveClicked: () -> Unit,
+) {
+    var isMenuExpanded by remember { mutableStateOf(false) }
+    Box {
         Row(
-            horizontalArrangement = Arrangement.End,
+            modifier = Modifier
+                .fillMaxWidth()
+                .combinedClickable(
+                    onClick = onEditClicked,
+                    onLongClick = { isMenuExpanded = true },
+                )
+                .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            Box {
-                DropdownMenu(
-                    expanded = isExpandedDropdownMenu.value,
-                    onDismissRequest = { isExpandedDropdownMenu.value = false }
-                ) {
-                    DropdownMenuItem(
-                        onClick = {
-                            isExpandedDropdownMenu.value = false
-                            onEditSpendingClicked(spending.date)
-                        },
-                        text = {
-                            Text("Edit")
-
-                        }
-                    )
-                    DropdownMenuItem(
-                        onClick = {
-                            isExpandedDropdownMenu.value = false
-                            onRemoveSpendingClicked(spending.uuid)
-                        },
-                        text = { Text("Remove") }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 12.dp),
+            ) {
+                Text(text = spending.category.name, style = MaterialTheme.typography.bodyLarge)
+                if (spending.note.isNotBlank()) {
+                    Text(
+                        text = spending.note,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
+            Text(
+                text = spending.spentAmount.formatAmount(),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        DropdownMenu(
+            expanded = isMenuExpanded,
+            onDismissRequest = { isMenuExpanded = false },
+        ) {
+            DropdownMenuItem(
+                text = { Text("Edit") },
+                onClick = {
+                    isMenuExpanded = false
+                    onEditClicked()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text("Delete") },
+                onClick = {
+                    isMenuExpanded = false
+                    onRemoveClicked()
+                },
+            )
         }
     }
-}
-
-private fun LocalDateTime.beginOfCurrentMonth(): LocalDateTime = LocalDateTime.of(this.year, this.month, 1, 0, 0)
-
-enum class OverviewType {
-    STANDARD,
-    MONTHLY_COMPARISON,
-}
-
-private fun OverviewType.switch() = when (this) {
-    OverviewType.STANDARD -> OverviewType.MONTHLY_COMPARISON
-    OverviewType.MONTHLY_COMPARISON -> OverviewType.STANDARD
 }
 
 @Preview(showSystemUi = true, showBackground = true)
 @Composable
 private fun OverviewScreenPreview() {
     OverviewScreenContent(
-        isLoading = false,
-        allSpending = remember {
-            mutableStateOf(
-                listOf(
-                    Spending.preview()
-                )
-            )
-        },
-        overviewType = OverviewType.STANDARD,
-        onMonthlyComparisonTypeChanged = { _ -> },
-        onSpendingClicked = { },
-        onSpendingLongClicked = { _: Spending, _: MutableState<Boolean> -> },
+        spendings = remember { List(5) { Spending.preview() } },
         onEditSpendingClicked = { },
         onRemoveSpendingClicked = { },
     )

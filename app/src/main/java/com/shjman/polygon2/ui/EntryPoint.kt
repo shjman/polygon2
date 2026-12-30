@@ -265,8 +265,8 @@ fun NavigationGraph(
             val localDateTimeString = backStackEntry.arguments?.getString("localDateTimeString")
             localDateTimeString?.let {
                 EditSpendingScreen(
-                    appState = appState,
                     localDateTimeSpending = convertDateStringToLocalDateTime(it),
+                    popBackStack = { appState.navHostController.popBackStack() },
                 )
             }
         }
