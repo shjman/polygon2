@@ -13,9 +13,9 @@
 - Firebase: Auth (вход через Google, FirebaseUI), Firestore, Crashlytics, Performance
 - DataStore Preferences (локальные настройки), Timber (логи)
 - AGP 8.5.2, Gradle 8.7, compileSdk 34, targetSdk 33, minSdk 26
-- Retrofit подключён в `app/build.gradle`, но в коде не используется
+- Retrofit подключён, но пока не используется: оставлен для получения курсов валют
 
-Один модуль `:app`, версии зависимостей прописаны прямо в `build.gradle` (version catalog нет).
+Один модуль `:app`. Gradle на Kotlin DSL (`*.gradle.kts`), все версии — в `gradle/libs.versions.toml`.
 
 ## Команды
 

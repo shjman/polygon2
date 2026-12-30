@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "polygon2"
-include ':app'
+include(":app")
